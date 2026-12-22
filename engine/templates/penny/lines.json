@@ -1,0 +1,44 @@
+[
+ {
+  "id": "v1",
+  "text": "Would you take a million dollars today, or a penny that doubles every day for a month?",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v2",
+  "text": "The penny starts slow. On day ten, it's just five dollars.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v3",
+  "text": "On day twenty, about five thousand.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v4",
+  "text": "But on day thirty, it's over five million dollars.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v5",
+  "text": "That's compounding. Half of it arrives on the very last day.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v6",
+  "text": "And the same maths works on savings, and on debt.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v7",
+  "text": "Wait... what? Follow for more.",
+  "voice": "bm_george",
+  "speed": 0.9
+ }
+]

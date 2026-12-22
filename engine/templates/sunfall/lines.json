@@ -1,0 +1,44 @@
+[
+ {
+  "id": "v1",
+  "text": "Flying into the Sun takes fifty-five times more energy than flying to Mars.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v2",
+  "text": "Earth races around the Sun at thirty kilometres every second, almost entirely sideways.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v3",
+  "text": "Point a rocket straight at the Sun, and that sideways speed makes it miss.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v4",
+  "text": "To fall in, you'd have to cancel almost all of it.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v5",
+  "text": "Even NASA's Parker Solar Probe needed seven flybys of Venus, just to get close.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v6",
+  "text": "And there's no surface to land on. Just glowing gas, at thousands of degrees.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v7",
+  "text": "Wait... what? Follow for more.",
+  "voice": "bm_george",
+  "speed": 0.9
+ }
+]

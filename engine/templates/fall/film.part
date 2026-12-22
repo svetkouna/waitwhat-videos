@@ -1,0 +1,111 @@
+
+// ================= KIT: small flat props shared by the new films =================
+function planet(G, x, y, r, base, shade, opt = {}) {
+  if (opt.halo) halo(G, x, y, r * 1.16, r * 1.32);
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, base, shade, r * .14, r * .11);
+  if (opt.spots) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); const R = rng(opt.seed || 3); for (let i = 0; i < opt.spots; i++) { const a = R() * 6.28, d = R() * r * .75, rr = r * (.08 + R() * .16); el('path', { d: blob(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 7, i + (opt.seed || 3), .35), fill: opt.spotFill || shade }, S); } }
+  if (opt.bands) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); for (const [dy, h] of opt.bands) el('rect', { x: r1(x - r), y: r1(y + dy * r), width: r1(2 * r), height: r1(h * r), fill: shade }, S); }
+}
+function earth(G, x, y, r, seed = 2) {
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, C.blue, C.blueD, r * .14, r * .11);
+  const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) });
+  for (const [dx, dy, rr, sd] of [[-.35, -.25, .38, seed], [.4, .3, .34, seed + 3], [.1, -.62, .2, seed + 5]]) el('path', { d: blob(x + dx * r, y + dy * r, rr * r, 8, sd, .5), fill: C.mint }, S);
+}
+function car(G, x, y, s, rot = 0, col = C.coral) {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` });
+  el('rect', { x: -60, y: -26, width: 120, height: 34, rx: 12, fill: col }, K);
+  el('path', { d: 'M-34,-26 L-22,-50 L26,-50 L40,-26 Z', fill: col }, K);
+  el('path', { d: 'M-24,-28 L-16,-44 L-2,-44 L-2,-28 Z M4,-28 L4,-44 L22,-44 L31,-28 Z', fill: C.cream }, K);
+  for (const wx of [-34, 34]) { el('circle', { cx: wx, cy: 10, r: 15, fill: C.night }, K); el('circle', { cx: wx, cy: 10, r: 6, fill: C.mist }, K); }
+  el('circle', { cx: 56, cy: -14, r: 6, fill: C.sun }, K);
+  return K;
+}
+function bigText(G, x, y, s, size, fill = C.cream, anchor = 'middle', id) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 700, fill, 'text-anchor': anchor }, { id: id || s, pass: true }); }
+function smallCaps(G, x, y, s, fill = C.sun, anchor = 'middle', size = 24) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 600, fill, 'text-anchor': anchor, 'letter-spacing': 3 }, { id: s, pass: true }); }
+function arrow(G, a, b, k, col = C.sun, w = 8) {
+  if (k <= 0) return; const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  el('path', { d: `M${r1(a[0])},${r1(a[1])} L${r1(x)},${r1(y)}`, stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }, G);
+  const h = w * 3; el('path', { d: `M${r1(x + Math.cos(ang) * h * .6)},${r1(y + Math.sin(ang) * h * .6)} L${r1(x + Math.cos(ang + 2.4) * h)},${r1(y + Math.sin(ang + 2.4) * h)} L${r1(x + Math.cos(ang - 2.4) * h)},${r1(y + Math.sin(ang - 2.4) * h)} Z`, fill: col }, G);
+}
+function dots(G, a, b, k, col = C.sun, r = 5, gap = 26) { const L0 = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L0 < 1) return; const D = Math.hypot(b[0] - a[0], b[1] - a[1]) * k, n = Math.floor(D / gap); for (let i = 0; i <= n; i++) { const u = i * gap / Math.hypot(b[0] - a[0], b[1] - a[1]); el('circle', { cx: r1(lerp(a[0], b[0], u)), cy: r1(lerp(a[1], b[1], u)), r, fill: col }, G); } }
+function person(G, x, y, s, col = C.coral) {
+  const P = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('circle', { cx: 0, cy: -150, r: 26, fill: C.skin || '#F0DCC0' }, P);
+  capsule(P, 0, -110, 0, -50, 26, col); capsule(P, -10, -40, -14, 0, 11, C.night); capsule(P, 10, -40, 14, 0, 11, C.night);
+  capsule(P, -24, -105, -40, -62, 9, col); capsule(P, 24, -105, 40, -62, 9, col);
+  return P;
+}
+function cube(G, x, y, s, col = C.cream, side = C.creamD, top = '#FFFFFF') {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('path', { d: 'M-50,-20 L0,-45 L50,-20 L0,5 Z', fill: top }, K);
+  el('path', { d: 'M-50,-20 L0,5 L0,65 L-50,40 Z', fill: col }, K);
+  el('path', { d: 'M50,-20 L0,5 L0,65 L50,40 Z', fill: side }, K);
+  return K;
+}
+function mountain(G, x, y, w, h) { el('path', { d: `M${r1(x - w / 2)},${r1(y)} L${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} Z`, fill: C.creamD }, G); el('path', { d: `M${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} L${r1(x + w * .18)},${r1(y)} Z`, fill: C.mist }, G); el('path', { d: `M${r1(x - w * .12)},${r1(y - h * .76)} L${r1(x)},${r1(y - h)} L${r1(x + w * .12)},${r1(y - h * .76)} L${r1(x + w * .04)},${r1(y - h * .8)} L${r1(x)},${r1(y - h * .74)} L${r1(x - w * .05)},${r1(y - h * .8)} Z`, fill: C.cream }, G); }
+function skyline(G, x, y, w, seed = 4, col = C.mist) { const R = rng(seed); let xx = x - w / 2; while (xx < x + w / 2) { const bw = 30 + R() * 40, bh = 60 + R() * 160; el('rect', { x: r1(xx), y: r1(y - bh), width: r1(bw - 6), height: r1(bh), rx: 4, fill: col }, G); xx += bw; } }
+function squeeze(G, x, y, R, k) { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, d0 = R + 120, d1 = R + 40; arrow(G, [x + Math.cos(a) * d0, y + Math.sin(a) * d0], [x + Math.cos(a) * d1, y + Math.sin(a) * d1], k, C.sun, 8); } }
+const VOID = '#0E1030';
+function hole(G, x, y, r, lt, tilt = .32) {
+  halo(G, x, y, r * 1.5, r * 1.9);
+  const sp = lt * 40;
+  el('ellipse', { cx: x, cy: y, rx: r * 2.3, ry: r * 2.3 * tilt, fill: 'none', stroke: C.sunD, 'stroke-width': r * .32 }, G);
+  el('circle', { cx: x, cy: y, r: r * 1.08, fill: C.sun }, G);
+  el('circle', { cx: x, cy: y, r: r, fill: VOID }, G);
+  const F = g(G, { 'clip-path': clipOf('rect', { x: x - r * 3, y: y, width: r * 6, height: r * 2 }) });
+  el('ellipse', { cx: x, cy: y, rx: r * 2.3, ry: r * 2.3 * tilt, fill: 'none', stroke: C.sun, 'stroke-width': r * .32 }, F);
+  for (let i = 0; i < 6; i++) { const a = sp / 60 + i * 1.047, px = x + Math.cos(a) * r * 2.3, py = y + Math.sin(a) * r * 2.3 * tilt; if (py > y) el('circle', { cx: r1(px), cy: r1(py), r: r1(r * .07), fill: C.cream }, G); }
+}
+// ================= WHAT IF YOU FELL INTO A BLACK HOLE? =================
+// NASA Goddard (Schnittman 2024): tidal stretching = "spaghettification"; stellar-mass holes rip objects apart before the horizon;
+// supermassive: cross the horizon; a distant observer sees the infaller slow and seem to freeze just shy of the horizon.
+// "you": a small astronaut; P.sq < 0 stretches it tall and thin (spaghettification), P.rot spins it
+function hero(G, x, y, s, P = {}) {
+  const q = P.sq || 0, k = s / 100;
+  const A = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(P.rot || 0)}) scale(${(k * (1 + q)).toFixed(4)},${(k * (1 - q * 1.6)).toFixed(4)})` });
+  const fl = (P.flap || 0) * .6;
+  capsule(A, -34, 20, -70, 60 + fl, 15, C.cream); capsule(A, 34, 20, 70, 60 - fl, 15, C.cream);
+  capsule(A, -18, 90, -26, 150, 17, C.creamD); capsule(A, 18, 90, 26, 150, 17, C.creamD);
+  el('rect', { x: -44, y: 0, width: 88, height: 110, rx: 34, fill: C.cream }, A);
+  el('rect', { x: -22, y: 30, width: 44, height: 30, rx: 8, fill: C.coral }, A);
+  el('circle', { cx: 0, cy: -40, r: 52, fill: C.cream }, A);
+  el('rect', { x: -38, y: -66, width: 76, height: 46, rx: 22, fill: C.blue }, A);
+  el('rect', { x: -26, y: -60, width: 22, height: 12, rx: 6, fill: C.mist }, A);
+}
+function speedLines(G, lt, n = 10, dir = -1) { const R = rng(4); for (let i = 0; i < n; i++) { const x = -480 + R() * 960, L = 80 + R() * 160, y = ((R() * 1000 + lt * 900 * -dir) % 1000) - 560; capsule(G, x, y, x, y + L * -dir, 3, C.mist); } }
+function bigArrow(G, x, y0, y1, w, col, label) { arrow(G, [x, y0], [x, y1], 1, col, w); if (label) smallCaps(G, x + 40, (y0 + y1) / 2, label, col, 'start', 26); }
+const FILM = {
+  gaugeLabel: '', caps: 'kinetic', outro: true,
+  hiWords: ['spaghetti', 'spaghettification', 'feet', 'head', 'small', 'giant', 'freeze', 'centre', 'edge', 'follow', 'black', 'hole'],
+  vo: VDUR, hook: { big: ['YOU BECOME', 'SPAGHETTI'], small: 'what a black hole does to you', size: 112, y: 380, hi: 1 },
+  subs: {
+    v1: ['If you fell into a black hole,', 'you’d be stretched like spaghetti.'],
+    v2: ['Gravity pulls much harder', 'on your feet than on your head.', 'And that difference stretches you.'],
+    v3: ['Scientists really call this', 'spaghettification.'],
+    v4: ['Near a small black hole,', 'it would rip you apart', 'before you even reach the edge.'],
+    v5: ['But near a giant one,', 'you could cross the edge', 'without feeling a thing.'],
+    v6: ['To a friend watching from far away,', 'you’d seem to slow down, fade,', 'and freeze, just outside the edge.'],
+    v7: ['And once you’re inside,', 'every path leads to the centre.'],
+    v8: ['Wait… what?', 'Follow for more.'],
+  },
+  stops: [
+    { voices: ['v1'], glyph: VOID, gauge: '', bg: null,
+      draw(G, t, lt) { hole(G, 0, 330, 110, lt); speedLines(G, lt, 14); hero(G, 0, 120 + 10 * Math.sin(lt * 4), 110, { sq: -.12 - .1 * seg(lt, 0, 4), look: [0, .6], wide: .6, flap: 20 * Math.sin(lt * 9) }); } },
+    { voices: ['v2'], glyph: C.sun, gauge: '', bg: null, block: { tag: 'THE PULL ON YOUR FEET', big: 'stronger', line: 'than the pull on your head' },
+      draw(G, t, lt) { const k = eio(seg(lt, .6, 3.6)); hero(G, -60, -20, 160, { sq: -.5 * k, look: [0, .5], wide: .4 + .4 * k, flap: 10 * Math.sin(lt * 8) }); bigArrow(G, 170, -230, -130, 8, C.mist, 'HEAD: WEAKER'); bigArrow(G, 170, 140, 360, 16, C.sun, 'FEET: STRONGER'); } },
+    { voices: ['v3'], glyph: C.sunD, gauge: '', bg: null, block: { tag: 'THE REAL SCIENCE TERM', big: 'spaghetti', unit: '-fication' },
+      draw(G, t, lt) { const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40; pts.push([Math.sin(u * 9 + lt * 3) * 60 * u, -280 + u * 600]); } el('polyline', { points: pts.map(p => p.map(r1).join(',')).join(' '), fill: 'none', stroke: C.sun, 'stroke-width': 34, 'stroke-linecap': 'round' }, G); el('polyline', { points: pts.map(p => p.map(r1).join(',')).join(' '), fill: 'none', stroke: C.sunD, 'stroke-width': 10, 'stroke-linecap': 'round', opacity: .5 }, G); hero(G, 0, -300, 90, { sq: -.35, wide: .9, look: [0, .7] }); } },
+    { voices: ['v4'], glyph: C.coral, gauge: '', bg: null, block: { tag: 'A SMALL BLACK HOLE', big: 'ripped', unit: 'early' },
+      draw(G, t, lt) { hole(G, 0, 330, 70, lt); el('circle', { cx: 0, cy: 330, r: 190, fill: 'none', stroke: C.cream, 'stroke-width': 4, 'stroke-dasharray': '6 14' }, G); smallCaps(G, 0, 560, 'THE EDGE', C.cream); const k = eio(seg(lt, .5, 3.5)); hero(G, 0, lerp(-300, -40, k), 110, { sq: -.15 - .6 * k, wide: .8, look: [0, .7], flap: 25 * Math.sin(lt * 10) }); } },
+    { voices: ['v5'], glyph: VOID, gauge: '', bg: null, block: { tag: 'A GIANT BLACK HOLE', big: 'nothing', unit: 'felt' },
+      draw(G0, t, lt) { const G = g(G0, { 'clip-path': clipOf('rect', { x: -720, y: -1240, width: 1440, height: 2480, rx: 60 }) }); el('circle', { cx: 0, cy: 1600, r: 1310, fill: C.sun }, G); el('circle', { cx: 0, cy: 1600, r: 1270, fill: VOID }, G); el('circle', { cx: 0, cy: 1600, r: 1420, fill: 'none', stroke: C.cream, 'stroke-width': 4, 'stroke-dasharray': '6 14' }, G); smallCaps(G, -380, 150, 'THE EDGE', C.cream, 'start'); const k = eio(seg(lt, .6, 4)); hero(G, 0, lerp(-280, 300, k), 100, { flap: 8 * Math.sin(lt * 5) }); } },
+    { voices: ['v6'], glyph: C.coral, gauge: '', bg: null, block: { tag: 'SEEN FROM FAR AWAY', big: 'frozen', unit: 'in time' },
+      draw(G, t, lt) { hole(G, 170, 250, 110, lt); el('circle', { cx: 170, cy: 250, r: 230, fill: 'none', stroke: C.cream, 'stroke-width': 4, 'stroke-dasharray': '6 14' }, G); person(G, -330, 430, 1.1, C.mint); capsule(G, -300, 270, -200, 200, 14, C.cream); const k = eo(seg(lt, .3, 5)); const gx = 170, gy = lerp(-200, 20, Math.sqrt(k)); const S = g(G, { opacity: (1 - .75 * k).toFixed(3) }); hero(S, gx, gy, 70, {}); el('circle', { cx: gx, cy: gy, r: 70, fill: C.coral, opacity: (.55 * k).toFixed(3) }, S); dots(G, [-200, 200], [gx - 60, gy], 1, C.mist, 4, 26); } },
+    { voices: ['v7'], glyph: VOID, gauge: '', bg: null, block: { tag: 'INSIDE', big: 'no way', unit: 'out' },
+      draw(G, t, lt) { el('circle', { cx: 0, cy: 60, r: 520, fill: VOID }, G); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + lt * .15; arrow(G, [Math.cos(a) * 480, 60 + Math.sin(a) * 480], [Math.cos(a) * 120, 60 + Math.sin(a) * 120], 1, C.n3, 6); } el('circle', { cx: 0, cy: 60, r: 18, fill: C.cream }, G); const k = eio(seg(lt, .4, 3.6)), a = lt * 2.2, r = lerp(380, 40, k); hero(G, Math.cos(a) * r, 60 + Math.sin(a) * r, lerp(90, 20, k), { look: [0, 0], wide: .7, rot: lt * 80 }); } },
+    { voices: ['v8'], extra: 1.6, glyph: C.sun, gauge: '', bg: null, draw(G, t, lt) {} },
+  ],
+  events(E) { for (let i = 1; i < 8; i++) E.push({ t: TL.st[i].a + .4, type: 'zip', d: 1.2 }); E.push({ t: .05, type: 'thunder' }, { t: TL.st[2].a + .3, type: 'pop' }, { t: TL.st[3].a + 3.2, type: 'crack' }, { t: TL.st[7].a + .3, type: 'pop' }); },
+};
+startStops();
+</script></body></html>

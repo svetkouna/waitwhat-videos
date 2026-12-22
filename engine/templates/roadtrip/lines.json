@@ -1,0 +1,9 @@
+[
+ {"id":"v1","text":"Driving nonstop at a hundred kilometres an hour, the nearest star is forty-six million years away.","voice":"bm_george","speed":0.92},
+ {"id":"v2","text":"Let's hit the road. Space is only a hundred kilometres up. One hour.","voice":"bm_george","speed":0.92},
+ {"id":"v3","text":"The Moon? Five months of nonstop driving.","voice":"bm_george","speed":0.92},
+ {"id":"v4","text":"Mars, at its very closest: over sixty years.","voice":"bm_george","speed":0.92},
+ {"id":"v5","text":"The Sun: a hundred and seventy years. Your great-great-grandkids finish the trip.","voice":"bm_george","speed":0.92},
+ {"id":"v6","text":"Neptune: five thousand years. About as long as all of written history.","voice":"bm_george","speed":0.92},
+ {"id":"v7","text":"And the nearest star? Forty-six million years. Light does it in just over four.","voice":"bm_george","speed":0.9}
+]

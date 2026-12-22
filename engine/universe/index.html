@@ -1,0 +1,669 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<title>Seven Octillion</title>
+<style>
+@font-face{font-family:Jost;src:url(fonts/Jost.ttf) format('truetype');font-weight:100 900;}
+html,body{margin:0;background:#1D2052;overflow:hidden}
+svg{display:block}
+text{font-family:Jost,sans-serif}
+</style></head>
+<body>
+<svg id="s" width="1080" height="1920" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"></svg>
+<script>
+// Seven Octillion: a Scale Zoom Explainer, 1080x1920, 24 fps.
+// One camera: screen = (p - C) * z + S0, z = W / 10^L (L = log10 of the field of view width in metres).
+// Everything is rebuilt each frame from t; random draws come from fixed seeds.
+const W = 1080, H = 1920, S0 = [540, 900];
+const C = {
+  night:'#1D2052', n2:'#252A63', n3:'#30367C', mist:'#9298D4',
+  blue:'#4D7CFE', blueD:'#3A5FD9', mint:'#3FD8AE', mintD:'#22B38C',
+  coral:'#FF6B5E', coralD:'#E14B45', sun:'#FFC84A', sunD:'#F2A12F',
+  cream:'#FFF4E2', creamD:'#F0DCC0', skin:'#F0DCC0', skinD:'#DDBF9A',
+};
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('s');
+let defs, uid = 0;
+const r1 = v => Math.round(v * 10) / 10;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const eo = x => 1 - Math.pow(1 - x, 3);
+const ei = x => x * x * x;
+const ss = x => x * x * (3 - 2 * x);
+const spr = x => x <= 0 ? 0 : 1 - Math.exp(-5 * x) * Math.cos(9 * x);   // one overshoot, then settle
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function el(tag, a = {}, p) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); (p || svg).appendChild(e); return e; }
+function g(p, a = {}) { return el('g', a, p); }
+function clipOf(tag, a) { const id = 'c' + (uid++); const cp = el('clipPath', { id }, defs); el(tag, a, cp); return `url(#${id})`; }
+function shaded(p, tag, a, base, shade, dx, dy) {
+  const G = g(p); el(tag, { ...a, fill: shade }, G);
+  const inner = g(G, { 'clip-path': clipOf(tag, a) });
+  el(tag, { ...a, fill: base }, g(inner, { transform: `translate(${r1(-dx)},${r1(-dy)})` }));
+  return G;
+}
+function capsule(p, x0, y0, x1, y1, r, fill) { el('path', { d: `M${r1(x0)},${r1(y0)}L${r1(x1)},${r1(y1)}`, stroke: fill, 'stroke-width': r1(2 * r), 'stroke-linecap': 'round', fill: 'none' }, p); }
+function blobPath(pts) {
+  const n = pts.length; let d = `M${r1(pts[0][0])},${r1(pts[0][1])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    d += `C${r1(p1[0] + (p2[0] - p0[0]) / 6)},${r1(p1[1] + (p2[1] - p0[1]) / 6)} ${r1(p2[0] - (p3[0] - p1[0]) / 6)},${r1(p2[1] - (p3[1] - p1[1]) / 6)} ${r1(p2[0])},${r1(p2[1])}`;
+  }
+  return d + 'Z';
+}
+function blob(cx, cy, r, n, seed, amp = .25) { const R = rng(seed), k = []; for (let i = 0; i < n; i++) k.push(1 - amp / 2 + amp * R()); return blobPath(k.map((q, i) => { const a = i / n * Math.PI * 2; return [cx + Math.cos(a) * r * q, cy + Math.sin(a) * r * q]; })); }
+function halo(p, x, y, ra, rb) { el('circle', { cx: r1(x), cy: r1(y), r: r1(rb), fill: C.n2 }, p); el('circle', { cx: r1(x), cy: r1(y), r: r1(ra), fill: C.n3 }, p); }
+
+// ---------- text, with the record readcheck needs ----------
+let TXT = null;
+function text(p, x, y, s, a = {}, meta = {}) {
+  const t = el('text', { x: r1(x), y: r1(y), ...a }, p); t.textContent = s;
+  if (TXT) TXT.push({ el: t, id: meta.id || s, pass: !!meta.pass });
+  return t;
+}
+const fmt = n => Math.round(n).toLocaleString('en-US');
+
+// ---------- the world (metres; y down). The fingertip's top is the origin; the atom sits on it ----------
+const PERSON = [-0.32, 1.2];                    // body centre (for reference)
+const FEET = 2.075;
+const RE = 6.371e6, RS = 6.957e8, RMW = 4.73e20, RAND = 8.0e20;
+const EC = [-0.32, FEET + RE];                   // Earth centre: the person stands on its top
+const SC = [EC[0], EC[1] - 8.26e8];              // the Sun (sizes to scale, not the distance)
+const MWC = [SC[0] - 1.6e20, SC[1] + 1.86e20];   // the Sun is ~26,000 ly from the galactic centre
+const ANC = [MWC[0] + 6e21, MWC[1] - 2.29e22];   // Andromeda, ~2.5 million ly away
+const LY = 9.4607e15;
+// camera anchors: field of view (log10 m) and the centre for that framing
+const ANCH = [
+  { L: -13.6, c: [0, 0] },
+  { L: -9.75, c: [0, 0] },
+  { L: 0.48, c: [-0.05, 1.056] },
+  { L: 7.25, c: EC },
+  { L: 9.24, c: [SC[0], SC[1] + 8.1e7] },
+  { L: 21.05, c: [MWC[0], MWC[1] - 4.8e19] },
+  { L: 22.45, c: [MWC[0] + 1e21, MWC[1] - 1.122e22] },
+];
+// the screen position of the smaller framing's centre glides from the middle to where the bigger framing puts it
+function centreOf(L) {
+  if (L <= ANCH[0].L) return ANCH[0].c;
+  for (let i = 0; i < ANCH.length - 1; i++) {
+    const a = ANCH[i], b = ANCH[i + 1];
+    if (L <= b.L) {
+      const zb = W / Math.pow(10, b.L), z = W / Math.pow(10, L);
+      const dx = (a.c[0] - b.c[0]) * zb, dy = (a.c[1] - b.c[1]) * zb;
+      const s = ss(clamp((L - a.L) / (b.L - a.L)));
+      return [a.c[0] - dx * s / z, a.c[1] - dy * s / z];
+    }
+  }
+  return ANCH[ANCH.length - 1].c;
+}
+// field of view over time: holds creep 1-3 %, moves are log-space dollies
+const KEYS = [
+  [0, -13.6], [1.6, -13.57], [5.4, -9.78, 'io'], [10.5, -9.72], [12.1, 0.48, 'io'], [16.7, 0.51], [18.1, 7.25, 'io'],
+  [22.8, 7.28], [24.2, 9.24, 'io'], [29.1, 9.27], [30.7, 21.05, 'io'], [35.5, 21.08], [36.9, 22.45, 'io'], [41.6, 22.47],
+  [43.6, 0.56, 'dive'], [51.2, 0.5, 'o'],
+];
+function Lat(t) {
+  if (t <= KEYS[0][0]) return KEYS[0][1];
+  for (let i = 0; i < KEYS.length - 1; i++) {
+    const [t0, l0] = KEYS[i], [t1, l1, e] = KEYS[i + 1];
+    if (t <= t1) {
+      const u = (t - t0) / (t1 - t0);
+      const k = e === 'io' ? eio(u) : e === 'dive' ? (u < .5 ? 16 * Math.pow(u, 5) : 1 - Math.pow(-2 * u + 2, 5) / 2) : e === 'o' ? eo(u) : u;
+      return lerp(l0, l1, k);
+    }
+  }
+  return KEYS[KEYS.length - 1][1];
+}
+let CAM = { L: 0, z: 1, c: [0, 0] };
+const sx = x => S0[0] + (x - CAM.c[0]) * CAM.z, sy = y => S0[1] + (y - CAM.c[1]) * CAM.z;
+const onScreen = (x, y, r) => x + r > -40 && x - r < W + 40 && y + r > -40 && y - r < H + 40;
+
+// ---------- timeline: narration, subtitles, labels ----------
+const VO = [
+  { id: 'v1', t: 1.4, dur: 2.341, subs: ['You are mostly empty space.'] },
+  { id: 'v2', t: 4.9, dur: 5.125, subs: ["If an atom's nucleus were a pea,", 'the atom would be the size of a stadium.'], f: .42 },
+  { id: 'v3', t: 12.4, dur: 3.655, subs: ['It takes 7 octillion atoms to make one you.'] },
+  { id: 'v4', t: 17.9, dur: 4.345, subs: ['Light could circle the Earth', '7.5 times in one second.'], f: .38 },
+  { id: 'v5', t: 24.2, dur: 4.284, subs: ['Yet 1.3 million Earths', 'would fit inside the Sun.'], f: .55 },
+  { id: 'v6', t: 30.0, dur: 5.078, subs: ['Our galaxy is so wide,', 'light needs 100,000 years to cross it.'], f: .38 },
+  { id: 'v7', t: 36.3, dur: 4.921, subs: ['The light you see from Andromeda', 'left it 2.5 million years ago.'], f: .43 },
+  { id: 'v8', t: 43.8, dur: 5.239, subs: ['And somewhere in all of that,', '7 octillion atoms are watching this.'], f: .5 },
+];
+const CUES = [];
+for (const v of VO) {
+  const end = v.t + v.dur + .6;
+  if (v.subs.length === 1) CUES.push({ t0: v.t, t1: Math.max(v.t + 1.8, end), text: v.subs[0] });
+  else { const m = v.t + Math.max(1.8, v.dur * v.f); CUES.push({ t0: v.t, t1: m, text: v.subs[0] }, { t0: m, t1: Math.max(m + 1.8, end), text: v.subs[1] }); }
+}
+const DUR = 51.0;
+
+// ---------- the guide: a round sun-yellow scout whose single eye is a zoom lens ----------
+function guide(p, x, y, s, P = {}) {
+  const u = v => v * s, [lx, ly] = P.look || [0, 0], q = P.sq || 0;
+  const G = g(p, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(P.rot || 0)}) scale(${(1 + q).toFixed(4)},${(1 - q * .85).toFixed(4)})` });
+  // leaf tuft on top, swaying a beat behind the body
+  const TG = g(G, { transform: `rotate(${r1(P.tuft || 0)} 0 ${r1(u(-.92))})` });
+  el('path', { d: `M0,${r1(u(-.92))}Q${r1(u(-.05))},${r1(u(-1.35))} ${r1(u(.32))},${r1(u(-1.42))}Q${r1(u(.22))},${r1(u(-1.05))} 0,${r1(u(-.92))}Z`, fill: C.mint }, TG);
+  el('path', { d: `M0,${r1(u(-.92))}Q${r1(u(.1))},${r1(u(-1.18))} ${r1(u(.3))},${r1(u(-1.4))}`, fill: 'none', stroke: C.mintD, 'stroke-width': r1(u(.05)), 'stroke-linecap': 'round' }, TG);
+  // two round fins, flapping
+  for (const sd of [-1, 1]) {
+    const FG = g(G, { transform: `rotate(${r1(sd * (P.flap || 0))} ${r1(u(sd * .82))} ${r1(u(.1))})` });
+    shaded(FG, 'ellipse', { cx: r1(u(sd * 1.02)), cy: r1(u(.18)), rx: r1(u(.3)), ry: r1(u(.2)) }, C.coral, C.coralD, u(.05), u(.05));
+  }
+  shaded(G, 'circle', { cx: 0, cy: 0, r: u(.95) }, C.sun, C.sunD, u(.16), u(.14));
+  // the lens: cream ring, a barrel that steps out on a zoom, iris and pupil
+  const z = P.zoom || 0, cx = u(lx * .16), cy = u(-.05 + ly * .12);
+  if (z > .005) el('circle', { cx: r1(cx), cy: r1(cy), r: r1(u(.62 * (1 + .14 * z))), fill: C.creamD }, G);
+  el('circle', { cx: r1(cx), cy: r1(cy), r: r1(u(.58 * (1 + .06 * z))), fill: C.cream }, G);
+  const R1 = u(.46);
+  el('circle', { cx: r1(cx), cy: r1(cy), r: r1(R1), fill: C.night }, G);
+  const L = g(G, { 'clip-path': clipOf('circle', { cx: r1(cx), cy: r1(cy), r: r1(R1) }) });
+  const sm = clamp(P.smile || 0), ir = u(.27) * (1 + .22 * (P.wide || 0)) * (1 - .3 * z) * (1 + .18 * sm);
+  const ix = cx + u(lx * .12), iy = cy + u(ly * .1) - ir * .18 * sm;
+  el('circle', { cx: r1(ix), cy: r1(iy), r: r1(ir), fill: C.blue }, L);
+  el('circle', { cx: r1(ix), cy: r1(iy), r: r1(ir * (.45 - .1 * z)), fill: C.night }, L);
+  if (sm > .005) el('circle', { cx: r1(ix), cy: r1(iy + ir * lerp(2.3, .55, sm)), r: r1(ir * lerp(1, .94, sm)), fill: C.night }, L);
+  if (sm < .995) el('circle', { cx: r1(ix - ir * .4), cy: r1(iy - ir * .45), r: r1(ir * .3 * (1 - sm)), fill: C.cream }, L);
+  const lid = P.lid || 0;
+  if (lid > .005) { const RL = R1 * 1.7; el('circle', { cx: r1(cx), cy: r1(cy - R1 - RL + 2 * R1 * lid), r: r1(RL), fill: C.sunD }, L); }
+  for (const sd of [-1, 1]) el('ellipse', { cx: r1(cx + sd * u(.66)), cy: r1(cy + u(.42) - u(.06) * sm), rx: r1(u(.12)), ry: r1(u(.075)), fill: C.coral }, G);
+  return G;
+}
+// where the guide's lens is on screen (for sight lines)
+function lensAt(x, y, s, P) { return [x + (P.look[0] * .16) * s, y + (-.05 + P.look[1] * .12) * s]; }
+
+// guide performance: position, look target, anticipation before each move, blinks, smiles
+const MOVES = [[10.5, 12.1], [16.7, 18.1], [22.8, 24.2], [29.1, 30.7], [35.5, 36.9], [41.6, 43.6]];
+const LANDS = [2.6, 6.2, 13.0, 21.0, 26.6, 33.4, 39.2];     // smiles when a fact lands
+const BLINKS = [3.4, 8.3, 14.6, 19.9, 25.8, 31.8, 38.0, 45.6, 48.8];
+function guideState(t) {
+  const P = { look: [-.6, .5], lid: 0, smile: 0, sq: 0, flap: 0, tuft: 0, rot: 0, zoom: 0, wide: 0 };
+  let x = 950, y = 300;
+  // final: flies down to stand beside the person and waves
+  const k = eio(seg(t, 43.4, 44.6));
+  x = lerp(x, 800, k); y = lerp(y, 760, k);
+  const bob = Math.sin(t * Math.PI * 1.0) * 7;
+  y += bob; P.tuft = Math.sin(t * Math.PI * 1.0 - 1.2) * 9;
+  // anticipation: squash and lens zoom 0.35 s before a move, stretch during, settle after
+  for (const [a, b] of MOVES) {
+    const pre = seg(t, a - .45, a), go = seg(t, a, a + .3), post = seg(t, b - .1, b + .5);
+    P.sq += .14 * ss(pre) * (1 - go) - .1 * Math.sin(Math.PI * go) + (t > b - .1 && t < b + .5 ? .06 * Math.sin(Math.PI * post * 2) * (1 - post) : 0);
+    P.zoom = Math.max(P.zoom, ss(pre) * (1 - ss(seg(t, b, b + .4))));
+    P.flap += 26 * Math.sin(Math.PI * seg(t, a - .1, b)) ;
+  }
+  for (const l of LANDS) { const u = seg(t, l, l + .35), d = seg(t, l + 1.4, l + 1.9); P.smile = Math.max(P.smile, ss(u) * (1 - ss(d))); }
+  for (const b of BLINKS) { const u = (t - b) / .16; if (u > 0 && u < 1) P.lid = Math.max(P.lid, Math.sin(Math.PI * u)); }
+  // surprise at the big numbers of space
+  P.wide = Math.max(ss(seg(t, 26.3, 26.6)) * (1 - ss(seg(t, 27.6, 28))), ss(seg(t, 38.9, 39.2)) * (1 - ss(seg(t, 40.1, 40.5))));
+  // the wave at the end: a fin swings, the body tilts
+  const wv = seg(t, 44.8, 50.5);
+  if (wv > 0 && wv < 1) { P.flap += 0; P.rot = 8 * Math.sin(wv * Math.PI * 8) * Math.sin(Math.PI * wv); }
+  // pop in at the start
+  const born = spr(seg(t, .5, 1.3) * 1.6);
+  return { x, y, s: 46 * born, P };
+}
+
+// ---------- shared marks ----------
+function ring(p, x, y, r, t0, t, t1 = 1e9) {
+  const k = spr((t - t0) / .55) * (1 - ss(seg(t, t1 - .25, t1)));
+  if (k <= .01) return;
+  const R = r * k;
+  el('circle', { cx: r1(x), cy: r1(y), r: r1(R), fill: 'none', stroke: C.sun, 'stroke-width': 4 }, p);
+  el('circle', { cx: r1(x), cy: r1(y), r: r1(R + 13), fill: 'none', stroke: C.sun, 'stroke-width': 2.5, 'stroke-dasharray': '3 9', 'stroke-linecap': 'round', transform: `rotate(${r1(t * 12)} ${r1(x)} ${r1(y)})` }, p);
+}
+// a label: small-caps tag above, one cream line below, a leader to the thing; wipes in left to right
+function label(p, x, y, tag, line, t0, t1, t, leader) {
+  const k = eo(seg(t, t0, t0 + .45)) * (1 - ei(seg(t, t1 - .35, t1)));
+  if (k <= 0) return;
+  const G = g(p, { 'clip-path': clipOf('rect', { x: r1(x - 6), y: r1(y - 40), width: r1(560 * k), height: 90 }) });
+  text(G, x, y - 14, tag, { 'font-size': 18, 'font-weight': 600, fill: C.sun, 'letter-spacing': 3 });
+  if (line) text(G, x, y + 22, line, { 'font-size': 30, 'font-weight': 600, fill: C.cream });
+  if (leader) { const [ax, ay] = leader; el('path', { d: `M${r1(ax)},${r1(ay)}L${r1(lerp(ax, x - 12, k))},${r1(lerp(ay, y - 6, k))}`, stroke: C.sun, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, p); }
+}
+// the title block: tag wipes, big number rises through its baseline, cream line wipes
+function titleBlock(p, t, B) {
+  const x = 60;
+  const kt = eo(seg(t, B.t0, B.t0 + .4)) * (1 - ei(seg(t, B.t1 - .3, B.t1)));
+  if (kt <= 0) return;
+  const Gt = g(p, { 'clip-path': clipOf('rect', { x: x - 4, y: 170, width: r1(900 * kt), height: 40 }) });
+  text(Gt, x, 200, B.tag, { 'font-size': 18, 'font-weight': 600, fill: C.sun, 'letter-spacing': 3 });
+  const tb = B.tb || B.t0 + .2;
+  const up = spr((t - tb) / .5), down = ei(seg(t, B.t1 - .35, B.t1));
+  if (t >= tb) {
+    const Gb = g(p, { 'clip-path': clipOf('rect', { x: 0, y: 200, width: W, height: 132 }) });
+    const val = typeof B.big === 'function' ? B.big(t) : { s: B.big, pass: false };
+    const yy = 318 + (1 - up) * 130 + down * 130;
+    const T = text(Gb, x, yy, val.s, { 'font-size': 112, 'font-weight': 700, fill: C.cream, 'letter-spacing': -2 }, { id: B.tag + '#big', pass: val.pass });
+    if (B.unit) { const tw = T.getComputedTextLength(); text(Gb, x + tw + 18, yy, B.unit, { 'font-size': 52, 'font-weight': 600, fill: C.mist }, { id: B.tag + '#unit' }); }
+  }
+  if (B.line) {
+    const tl = B.tl || B.t0 + .6;
+    const kl = eo(seg(t, tl, tl + .45)) * (1 - ei(seg(t, B.t1 - .3, B.t1)));
+    if (kl > 0) { const Gl = g(p, { 'clip-path': clipOf('rect', { x: x - 4, y: 345, width: r1(960 * kl), height: 60 }) }); text(Gl, x, 384, B.line, { 'font-size': 34, 'font-weight': 600, fill: C.creamD }); }
+  }
+}
+// a dotted sight line from A to B: dots pop out one by one, then stream toward B
+function sight(p, A, B, t0, t, t1, opt = {}) {
+  if (t < t0 || t > t1 + .4) return;
+  const dx = B[0] - A[0], dy = B[1] - A[1], D = Math.hypot(dx, dy), gap = opt.gap || 26, n = Math.max(1, Math.floor(D / gap));
+  const rate = opt.rate || 45, stream = ((t - t0) * (opt.speed || 22)) % gap, out = seg(t, t1, t1 + .4);
+  for (let i = 0; i < n; i++) {
+    const ti = t0 + i / rate; if (t < ti) break;
+    const pop = Math.min(1.3 * Math.sin(Math.min(1, (t - ti) / .12) * Math.PI / 2), lerp(1.3, 1, seg(t, ti + .12, ti + .22)));
+    let d = i * gap + (t > t0 + n / rate ? stream : 0);
+    if (d > D) d -= D;
+    const edge = Math.min(1, d / 30, (D - d) / 30);
+    const gone = out > 0 && i / n < out ? 0 : 1;
+    const r = (opt.r || 5) * pop * Math.max(0, edge) * gone;
+    if (r > .3) el('circle', { cx: r1(A[0] + dx * d / D), cy: r1(A[1] + dy * d / D), r: r1(r), fill: opt.fill || C.sun }, p);
+  }
+}
+
+// ---------- the starfield: four layers drifting inward as we pull out (parallax ~0.22 of the zoom) ----------
+const STAR = []; { const R = rng(7); for (let k = 0; k < 4; k++) { const L = []; for (let i = 0; i < 80; i++) { const c = R(); L.push([R() * 2 - 1, R() * 2 - 1, c < .6 ? C.mist : c < .88 ? C.cream : C.sun, 1.2 + R() * 2.2, R()]); } STAR.push(L); } }
+function stars(p, t) {
+  for (let k = 0; k < 4; k++) {
+    let f = (CAM.L * .22 + k / 4) % 1; if (f < 0) f += 1;
+    const sc = 2 * Math.pow(4, -f), size = Math.sqrt(Math.sin(Math.PI * f));
+    for (const [nx, ny, col, r, ph] of STAR[k]) {
+      const x = S0[0] + nx * W * .62 * sc, y = S0[1] + ny * H * .58 * sc;
+      if (!onScreen(x, y, 6)) continue;
+      el('circle', { cx: r1(x), cy: r1(y), r: r1(r * size), fill: col }, p);
+    }
+    // a few slow four-point sparkles
+    if (k === 1) for (const [nx, ny, , , ph] of STAR[k].slice(0, 6)) {
+      const x = S0[0] + nx * W * .62 * sc, y = S0[1] + ny * H * .58 * sc, rr = 9 * size * (1 + .16 * Math.sin(t * 1.9 + ph * 6.28));
+      if (!onScreen(x, y, rr)) continue;
+      const q = rr * .2;
+      el('path', { d: `M${r1(x)},${r1(y - rr)}Q${r1(x + q)},${r1(y - q)} ${r1(x + rr)},${r1(y)}Q${r1(x + q)},${r1(y + q)} ${r1(x)},${r1(y + rr)}Q${r1(x - q)},${r1(y + q)} ${r1(x - rr)},${r1(y)}Q${r1(x - q)},${r1(y - q)} ${r1(x)},${r1(y - rr)}Z`, fill: C.cream }, p);
+    }
+  }
+}
+
+// ---------- level 1: the atom on your fingertip ----------
+const SKIN_TOP = 1.3e-10, SPACING = 2.6e-10, RATOM = 5e-11, RNUC = 1e-15;
+function atomAt(p, x, y, rpx, t, ph, full) {
+  // electron cloud = two flat glow rings; orbits; electrons
+  halo(p, x, y, rpx * .62, rpx);
+  if (full) {
+    for (const [k, rot] of [[.62, 20], [1, -35]]) el('ellipse', { cx: r1(x), cy: r1(y), rx: r1(rpx * k * .98), ry: r1(rpx * k * .42), fill: 'none', stroke: C.mist, 'stroke-width': 2.5, transform: `rotate(${rot + t * 4} ${r1(x)} ${r1(y)})` }, p);
+    for (const [k, rot, sp, o] of [[.62, 20, 1.3, 0], [1, -35, .9, 2], [1, -35, .9, 5.1]]) {
+      const a = t * sp + o + ph, rr = (rot + t * 4) * Math.PI / 180;
+      const ex = Math.cos(a) * rpx * k * .98, ey = Math.sin(a) * rpx * k * .42;
+      el('circle', { cx: r1(x + ex * Math.cos(rr) - ey * Math.sin(rr)), cy: r1(y + ex * Math.sin(rr) + ey * Math.cos(rr)), r: r1(Math.max(4, rpx * .035)), fill: C.cream }, p);
+    }
+  }
+}
+function nucleus(p, x, y, rpx) {
+  if (rpx < 6) { el('circle', { cx: r1(x), cy: r1(y), r: 6, fill: C.sun }, p); return; }
+  halo(p, x, y, rpx * 1.5, rpx * 2.1);
+  const R = rng(3), parts = [[0, 0], [.42, .1], [-.35, .28], [.1, -.44], [-.3, -.3], [.3, .45], [-.05, .5], [.5, -.3]];
+  for (let i = 0; i < parts.length; i++) {
+    const [a, b] = parts[i];
+    shaded(p, 'circle', { cx: r1(x + a * rpx), cy: r1(y + b * rpx), r: r1(rpx * .48) }, i % 2 ? C.coral : C.blue, i % 2 ? C.coralD : C.blueD, rpx * .1, rpx * .09);
+  }
+}
+function drawAtomLevel(p, t) {
+  const z = CAM.z;
+  // skin below the atom: a flat coral field, with its atoms as a lattice while they are big enough to see
+  const top = sy(SKIN_TOP);
+  const tipR = .0085 * z;
+  if (tipR > 2e4 && top < H + 10) {
+    el('rect', { x: -10, y: r1(Math.max(-10, top)), width: W + 20, height: r1(H + 20 - Math.max(-10, top)), fill: C.coral }, p);
+    el('rect', { x: -10, y: r1(Math.max(-10, top)), width: W + 20, height: 10, fill: C.coralD }, p);
+    const sp = SPACING * z;
+    if (sp > 14) {
+      const i0 = Math.floor((CAM.c[0] - (S0[0] + 40) / z) / SPACING), i1 = Math.ceil((CAM.c[0] + (W - S0[0] + 40) / z) / SPACING);
+      const j1 = Math.ceil((CAM.c[1] + (H - S0[1] + 40) / z - SKIN_TOP) / SPACING);
+      for (let j = 1; j <= j1 && j < 400; j++) for (let i = i0; i <= i1; i++) {
+        const wx = (i + (j % 2) * .5) * SPACING, wy = SKIN_TOP + j * SPACING * .87;
+        const X = sx(wx), Y = sy(wy); if (!onScreen(X, Y, sp)) continue;
+        el('circle', { cx: r1(X), cy: r1(Y), r: r1(sp * .42), fill: C.coralD }, p);
+        el('circle', { cx: r1(X), cy: r1(Y), r: r1(Math.max(1.5, sp * .07)), fill: C.creamD }, p);
+      }
+    }
+  }
+  const ax = sx(0), ay = sy(0), rpx = RATOM * z;
+  if (rpx > 3 && rpx < 9000) atomAt(p, ax, ay, rpx, t, 0, rpx > 40);
+  const np = RNUC * z;
+  if (np < 4000 && (rpx > 3)) nucleus(p, ax, ay, np);
+}
+
+// ---------- level 2: you ----------
+function drawPerson(p, t, wave) {
+  const z = CAM.z, h = FEET * z;
+  if (h < 3 || .0085 * z > 2e4) return;
+  if (h < 14) { el('circle', { cx: r1(sx(PERSON[0])), cy: r1(sy(PERSON[1])), r: 4, fill: C.cream }, p); return; }
+  const X = v => sx(v), Y = v => sy(v), Z = v => v * z;
+  const G = g(p);
+  // legs and shoes
+  for (const [a, b] of [[-.4, -.41], [-.24, -.23]]) { capsule(G, X(a), Y(1.22), X(b), Y(2.0), Z(.058), C.blueD); el('ellipse', { cx: r1(X(b + .03)), cy: r1(Y(2.03)), rx: r1(Z(.085)), ry: r1(Z(.045)), fill: C.coral }, G); }
+  // the lowered arm
+  capsule(G, X(-.48), Y(.74), X(-.55), Y(1.14), Z(.045), C.mintD);
+  el('circle', { cx: r1(X(-.56)), cy: r1(Y(1.19)), r: r1(Z(.048)), fill: C.skinD }, G);
+  // torso
+  shaded(G, 'rect', { x: r1(X(-.5)), y: r1(Y(.66)), width: r1(Z(.36)), height: r1(Z(.62)), rx: r1(Z(.11)) }, C.mint, C.mintD, Z(.05), Z(.04));
+  // the raised arm: upper arm, forearm, fist, thumb, pointing finger
+  capsule(G, X(-.17), Y(.72), X(-.06), Y(.43), Z(.047), C.mint);
+  capsule(G, X(-.06), Y(.43), X(-.02), Y(.15), Z(.038), C.skinD);
+  capsule(G, X(-.06), Y(.43), X(-.035), Y(.3), Z(.045), C.mint);   // sleeve
+  shaded(G, 'circle', { cx: r1(X(-.012)), cy: r1(Y(.1)), r: r1(Z(.042)) }, C.skin, C.skinD, Z(.008), Z(.008));
+  el('path', { d: `M${r1(X(-.04))},${r1(Y(.085))}Q${r1(X(-.01))},${r1(Y(.075))} ${r1(X(.02))},${r1(Y(.09))}`, fill: 'none', stroke: C.skinD, 'stroke-width': r1(Math.max(1.5, Z(.006))), 'stroke-linecap': 'round' }, G);
+  capsule(G, X(.022), Y(.088), X(.03), Y(.112), Z(.012), C.skinD);
+  capsule(G, X(0), Y(.0085), X(-.003), Y(.07), Z(.0085), C.skin);
+  // head, hair, face looking up at the fingertip
+  shaded(G, 'circle', { cx: r1(X(-.32)), cy: r1(Y(.52)), r: r1(Z(.115)) }, C.skin, C.skinD, Z(.02), Z(.018));
+  el('path', { d: `M${r1(X(-.44))},${r1(Y(.5))}Q${r1(X(-.43))},${r1(Y(.38))} ${r1(X(-.31))},${r1(Y(.39))}Q${r1(X(-.2))},${r1(Y(.4))} ${r1(X(-.215))},${r1(Y(.47))}Q${r1(X(-.3))},${r1(Y(.44))} ${r1(X(-.44))},${r1(Y(.5))}Z`, fill: C.blueD }, G);
+  for (const ex of [-.335, -.265]) el('circle', { cx: r1(X(ex)), cy: r1(Y(.5)), r: r1(Math.max(1.2, Z(.011))), fill: C.night }, G);
+  el('path', { d: `M${r1(X(-.33))},${r1(Y(.57))}Q${r1(X(-.3))},${r1(Y(.595))} ${r1(X(-.27))},${r1(Y(.57))}`, fill: 'none', stroke: C.coralD, 'stroke-width': r1(Math.max(1.2, Z(.009))), 'stroke-linecap': 'round' }, G);
+  for (const ex of [-.37, -.23]) el('ellipse', { cx: r1(X(ex)), cy: r1(Y(.555)), rx: r1(Z(.022)), ry: r1(Z(.013)), fill: C.coral }, G);
+}
+
+// ---------- level 3: Earth ----------
+const LANDS_E = (() => { const R = rng(41), out = []; for (let i = 0; i < 6; i++) out.push([R() * 2 - 1, R() * 2 - 1, .22 + R() * .28, 1 + Math.floor(R() * 999)]); out.push([0, -1.2, .42, 7]); return out; })();
+function drawEarth(p, t) {
+  const z = CAM.z, R = RE * z, X = sx(EC[0]), Y = sy(EC[1]);
+  if (R < 2.5) return;
+  if (R > 1e5) {
+    // the ground near you: a flat band of land
+    const top = Y - R; if (top > H) return;
+    el('rect', { x: -10, y: r1(Math.max(-10, top)), width: W + 20, height: r1(H + 20 - Math.max(-10, top)), fill: C.mint }, p);
+    el('rect', { x: -10, y: r1(Math.max(-10, top + 18)), width: W + 20, height: 10, fill: C.mintD }, p);
+    return;
+  }
+  if (R < 6) { el('circle', { cx: r1(X), cy: r1(Y), r: 6, fill: C.blue }, p); return; }
+  halo(p, X, Y, R * 1.07, R * 1.15);
+  const dx = R * .12, dy = R * .1;
+  shaded(p, 'circle', { cx: r1(X), cy: r1(Y), r: r1(R) }, C.blue, C.blueD, dx, dy);
+  const clip = clipOf('circle', { cx: r1(X), cy: r1(Y), r: r1(R) });
+  const G = g(p, { 'clip-path': clip });
+  // invented continents (no real coastlines, no borders), shaded along the terminator
+  for (const [a, b, s, seed] of LANDS_E) {
+    const d = blob(X + a * R * .75, Y + b * R * .75, s * R, 9, seed, .45);
+    el('path', { d, fill: C.mintD }, G);
+    const lit = g(G, { 'clip-path': clipOf('circle', { cx: r1(X - dx), cy: r1(Y - dy), r: r1(R) }) });
+    el('path', { d, fill: C.mint }, lit);
+  }
+  // a band of clouds
+  const Rc = rng(12);
+  for (let i = 0; i < 7; i++) { const a = Rc() * 6.28, rr = R * (.35 + Rc() * .5); el('path', { d: blob(X + Math.cos(a) * rr, Y + Math.sin(a) * rr * .8, R * (.06 + Rc() * .07), 7, 100 + i, .5), fill: C.cream }, G); }
+}
+// clouds you rise through between your height and orbit
+const CLOUDS = (() => { const R = rng(33), out = []; for (let i = 0; i < 60; i++) out.push([(R() * 2 - 1) * 2.4e4, 600 + R() * 3200, 250 + R() * 1300, 200 + i]); return out; })();
+function drawClouds(p) {
+  const z = CAM.z; if (CAM.L < 1.6 || CAM.L > 6.2) return;
+  const shrink = 1 - ss(seg(CAM.L, 5.3, 6.2)), grow = ss(seg(CAM.L, 1.6, 2.4));
+  for (const [x, alt, s, seed] of CLOUDS) {
+    const X = sx(EC[0] + x), Y = sy(FEET - alt), r = s * z * shrink * grow;
+    if (r < 2 || !onScreen(X, Y, r * 1.6)) continue;
+    el('path', { d: blob(X, Y, r, 9, seed, .5), fill: C.creamD }, p);
+    el('path', { d: blob(X - r * .12, Y - r * .1, r * .9, 9, seed, .5), fill: C.cream }, p);
+  }
+}
+
+// ---------- level 4: the Sun ----------
+function drawSun(p, t) {
+  const z = CAM.z, R = RS * z, X = sx(SC[0]), Y = sy(SC[1]);
+  if (R > 9000) return;
+  if (R < 5) { el('circle', { cx: r1(X), cy: r1(Y), r: 5, fill: C.sun }, p); return; }
+  const k = 1 - ss(seg(R, 4000, 9000));   // grows in from a point when it first comes into view
+  halo(p, X, Y, R * 1.12 * k, R * 1.25 * k);
+  shaded(p, 'circle', { cx: r1(X), cy: r1(Y), r: r1(R * k) }, C.sun, C.sunD, R * .1, R * .09);
+  const Rg = rng(21), G = g(p, { 'clip-path': clipOf('circle', { cx: r1(X), cy: r1(Y), r: r1(R * k) }) });
+  for (let i = 0; i < 9; i++) { const a = Rg() * 6.28, rr = R * Rg() * .8; el('path', { d: blob(X + Math.cos(a) * rr, Y + Math.sin(a) * rr, R * (.05 + Rg() * .05) * k, 7, 300 + i, .5), fill: C.sunD }, G); }
+}
+// Earth-sized dots filling a slice of the Sun, at true scale
+const EARTHDOTS = (() => {
+  const out = [], sp = 9.2;
+  for (let j = -60; j <= 60; j++) for (let i = -60; i <= 60; i++) {
+    const x = (i + (j % 2) * .5) * sp, y = j * sp * .866, r = Math.hypot(x, y), a = Math.atan2(y, x) * 180 / Math.PI;
+    if (r < 410 && r > 30 && a > -150 && a < -100) out.push([x, y, r]);
+  }
+  return out.sort((a, b) => a[2] - b[2]);
+})();
+function drawEarthDots(p, t) {
+  if (t < 24.5 || t > 29.4) return;
+  const X = sx(SC[0]), Y = sy(SC[1]), rp = RE * CAM.z, k = RS * CAM.z / 430;
+  const n = Math.floor(EARTHDOTS.length * eo(seg(t, 24.7, 26.4)));
+  const out = seg(t, 28.7, 29.3);
+  for (let i = 0; i < n; i++) {
+    const [x, y] = EARTHDOTS[i];
+    const r = rp * (1 - (out > i / EARTHDOTS.length ? 1 : 0));
+    if (r > .3) el('circle', { cx: r1(X + x * k), cy: r1(Y + y * k), r: r1(r), fill: C.blue }, p);
+  }
+}
+
+// ---------- levels 5-6: galaxies ----------
+function galaxy(p, cx, cy, R, tilt, sq, seed, cols) {
+  const rr = rng(seed);
+  const G = g(p, { transform: `translate(${r1(cx)},${r1(cy)}) rotate(${tilt}) scale(1,${sq})` });
+  el('circle', { r: r1(R * 1.12), fill: C.n2 }, G);
+  el('circle', { r: r1(R * .86), fill: C.n3 }, G);
+  const b = .3, r0 = R * .09, th = Math.log(1 / .09) / b;
+  for (let arm = 0; arm < 2; arm++) {
+    const ph = arm * Math.PI;
+    for (let i = 0; i < 46; i++) {
+      const u = i / 45, tt = u * th, r = r0 * Math.exp(b * tt), a = tt + ph;
+      const jit = (rr() - .5) * R * .07;
+      const x = Math.cos(a) * r + jit, y = Math.sin(a) * r + (rr() - .5) * R * .07;
+      const s = R * (.075 - .045 * u) * (.7 + rr() * .6);
+      el('circle', { cx: r1(x), cy: r1(y), r: r1(s), fill: cols[(i + arm) % cols.length] }, G);
+    }
+  }
+  for (let i = 0; i < 70; i++) { const a = rr() * 6.28, r = R * Math.sqrt(rr()) * .95; el('circle', { cx: r1(Math.cos(a) * r), cy: r1(Math.sin(a) * r), r: r1(Math.max(1, R * .012)), fill: rr() < .7 ? C.cream : C.mist }, G); }
+  shaded(G, 'circle', { cx: 0, cy: 0, r: r1(R * .16) }, C.cream, C.creamD, R * .03, R * .025);
+  return G;
+}
+function drawMilkyWay(p, t) {
+  const z = CAM.z, R = RMW * z; if (R < 2 || R > 9000) return;
+  const X = sx(MWC[0]), Y = sy(MWC[1]);
+  if (R < 7) { el('ellipse', { cx: r1(X), cy: r1(Y), rx: 9, ry: 5, fill: C.cream }, p); return; }
+  const k = 1 - ss(seg(R, 3500, 9000));
+  galaxy(p, X, Y, R * k, -20, .86, 77, [C.blue, C.mist, C.cream, C.blue, C.mint]);
+}
+function drawAndromeda(p, t) {
+  const z = CAM.z, R = RAND * z; if (R < 1.5 || R > 9000) return;
+  const X = sx(ANC[0]), Y = sy(ANC[1]);
+  galaxy(p, X, Y, Math.max(R, 4), -38, .36, 91, [C.coral, C.cream, C.mist, C.coralD]);
+}
+
+// ---------- the corner instrument: field of view + a log ribbon with one glyph per level ----------
+const LEVELS = [[-9.8, 'atom'], [.5, 'you'], [7.25, 'earth'], [9.24, 'sun'], [21.05, 'galaxy'], [22.45, 'pair']];
+function fovRead(L) {
+  const m = Math.pow(10, L);
+  const units = [[1e-12, 1e15, 'fm'], [1e-9, 1e12, 'pm'], [1e-6, 1e9, 'nm'], [1e-3, 1e6, 'µm'], [1, 1e3, 'mm'], [1e3, 1, 'm'], [1e13, 1e-3, 'km']];
+  for (const [lim, k, u] of units) if (m < lim) return [sig(m * k), u];
+  return [sig(m / LY), 'light-years'];
+}
+function sig(v) { if (v >= 1000) return fmt(Math.round(v / Math.pow(10, Math.floor(Math.log10(v)) - 2)) * Math.pow(10, Math.floor(Math.log10(v)) - 2)); return (+v.toPrecision(3)).toString(); }
+function instrument(p, t) {
+  const y = 1590, x0 = 60, born = eo(seg(t, .3, .9));
+  if (born <= 0) return;
+  el('rect', { x: 36, y: 1512, width: W - 72, height: 132, rx: 18, fill: C.night }, p);
+  text(p, x0, 1548, 'FIELD OF VIEW', { 'font-size': 16, 'font-weight': 600, fill: C.mist, 'letter-spacing': 3 }, { pass: true });
+  const [v, u] = fovRead(CAM.L);
+  const T = text(p, x0, 1606, v, { 'font-size': 44, 'font-weight': 600, fill: C.cream }, { id: 'fov', pass: true });
+  text(p, x0 + T.getComputedTextLength() + 12, 1606, u, { 'font-size': 26, 'font-weight': 500, fill: C.mist }, { id: 'fovu', pass: true });
+  const rx0 = 520, L = 480, pos = e => rx0 + (e + 15) / 38 * L;
+  el('rect', { x: rx0, y: y + 10, width: L, height: 10, rx: 5, fill: C.n3 }, p);
+  el('rect', { x: rx0, y: y + 10, width: r1(clamp(pos(CAM.L) - rx0, 0, L) * born), height: 10, rx: 5, fill: C.sun }, p);
+  for (let e = -15; e <= 23; e++) if (e % 5 === 0) el('rect', { x: r1(pos(e) - 1.5), y: y + 28, width: 3, height: e % 10 === 0 ? 11 : 6, rx: 1.5, fill: C.n3 }, p);
+  for (const [e, kind] of LEVELS) {
+    const x = pos(e), cy = y - 18, on = Math.abs(CAM.L - e) < .5, seen = CAM.L > e - .5;
+    if (on) el('circle', { cx: r1(x), cy, r: 19, fill: 'none', stroke: C.sun, 'stroke-width': 3 }, p);
+    const c1 = seen ? null : C.n3;
+    if (kind === 'atom') { el('circle', { cx: r1(x), cy, r: 10, fill: c1 || C.n3 }, p); el('circle', { cx: r1(x), cy, r: 3.5, fill: c1 || C.coral }, p); }
+    else if (kind === 'you') { el('circle', { cx: r1(x), cy: cy - 6, r: 4.5, fill: c1 || C.skin }, p); el('rect', { x: r1(x - 5), y: cy - 1, width: 10, height: 12, rx: 4, fill: c1 || C.mint }, p); }
+    else if (kind === 'earth') { el('circle', { cx: r1(x), cy, r: 10, fill: c1 || C.blue }, p); el('circle', { cx: r1(x - 3), cy: cy - 3, r: 4, fill: c1 || C.mint }, p); }
+    else if (kind === 'sun') el('circle', { cx: r1(x), cy, r: 10, fill: c1 || C.sunD }, p);
+    else if (kind === 'galaxy') { el('ellipse', { cx: r1(x), cy, rx: 12, ry: 6, fill: c1 || C.blue, transform: `rotate(-18 ${r1(x)} ${cy})` }, p); el('circle', { cx: r1(x), cy, r: 3.5, fill: c1 || C.cream }, p); }
+    else { el('ellipse', { cx: r1(x - 4), cy: cy + 4, rx: 7, ry: 3.5, fill: c1 || C.blue }, p); el('ellipse', { cx: r1(x + 5), cy: cy - 5, rx: 7, ry: 3, fill: c1 || C.coral }, p); }
+  }
+}
+
+// ---------- subtitles: bottom left, on an opaque night plate, rising in ----------
+function subtitles(p, t) {
+  for (const c of CUES) {
+    if (t < c.t0 || t >= c.t1) continue;
+    const k = eo(seg(t, c.t0, c.t0 + .16));
+    const G = g(p), FS = 50, LH = 62, MAXW = 940, X = 76, BOT = 1490;
+    const probe = el('text', { x: -2000, y: -2000, 'font-size': FS, 'font-weight': 600 }, G);
+    const words = c.text.split(' '), lines = [];
+    let cur = '';
+    for (const w of words) { const tryS = cur ? cur + ' ' + w : w; probe.textContent = tryS; if (probe.getComputedTextLength() > MAXW && cur) { lines.push(cur); cur = w; } else cur = tryS; }
+    if (cur) lines.push(cur);
+    let maxw = 0; for (const l of lines) { probe.textContent = l; maxw = Math.max(maxw, probe.getComputedTextLength()); }
+    probe.remove();
+    const h = lines.length * LH + 30, top = BOT - h;
+    el('rect', { x: 36, y: r1(top), width: r1(maxw + 76), height: r1(h), rx: 18, fill: C.night }, G);
+    const T = g(G, { 'clip-path': clipOf('rect', { x: 0, y: r1(top + 4), width: W, height: r1(h - 8) }) });
+    lines.forEach((l, i) => text(T, X, top + 15 + LH * (i + 1) - 14 + (1 - k) * 40, l, { 'font-size': FS, 'font-weight': 600, fill: C.cream }, { id: 'sub' + i, pass: true }));
+    el('rect', { x: 52, y: r1(top + 18), width: 6, height: r1((h - 36) * k), rx: 3, fill: C.sun }, G);
+  }
+}
+
+// ---------- the film ----------
+function counter(t, t0, t1, to, decimals = 0) {
+  const u = eo(seg(t, t0, t1)), v = to * u;
+  return { s: decimals ? v.toFixed(decimals) : fmt(v), pass: t < t1 };
+}
+const BLOCKS = [
+  { t0: 5.7, tb: 5.9, t1: 10.5, tag: 'NUCLEUS VS. ATOM', big: '1 : 100,000', line: 'a pea in a stadium' },
+  { t0: 12.3, tb: 12.5, tl: 12.6, t1: 16.95, tag: 'ATOMS IN YOU', big: '7 octillion', line: '7,000,000,000,000,000,000,000,000,000' },
+  { t0: 18.2, tb: 18.3, t1: 22.9, tag: 'LIGHT, IN ONE SECOND', big: t => counter(t, 18.5, 20.6, 7.5, 1), unit: 'laps' },
+  { t0: 24.4, tb: 24.6, t1: 29.2, tag: 'EARTHS THAT FIT IN THE SUN', big: t => counter(t, 24.7, 26.4, 1300000) },
+  { t0: 30.6, tb: 30.8, tl: 31.0, t1: 35.6, tag: 'ACROSS THE MILKY WAY', big: t => counter(t, 31.0, 33.3, 100000), line: 'years, even at the speed of light' },
+  { t0: 36.9, tb: 37.0, tl: 37.4, t1: 41.4, tag: "ANDROMEDA'S LIGHT LEFT", big: t => counter(t, 37.2, 39.1, 2500000), line: 'years ago' },
+];
+
+let EVS = null;
+function events() {
+  const E = [];
+  for (const v of VO) E.push({ t: v.t, type: 'vo', id: v.id, dur: v.dur });
+  for (const c of CUES) E.push({ t: c.t0, type: 'sub', t1: c.t1, text: c.text });
+  for (const [a, b] of MOVES) E.push({ t: a, type: a > 41 ? 'dive' : 'pull', d: b - a });
+  E.push({ t: .7, type: 'pop' }, { t: 1.6, type: 'fire' }, { t: 2.4, type: 'lock' });
+  for (let i = 0; i < 9; i++) E.push({ t: 1.6 + i / 45 * 3, type: 'dot', i, n: 9 });
+  for (const B of BLOCKS) E.push({ t: B.tb, type: 'word' });
+  for (const [a, b] of [[18.5, 20.6], [24.7, 26.4], [31.0, 33.3], [37.2, 39.1]]) for (let x = a; x < b; x += .07) E.push({ t: +x.toFixed(3), type: 'count', k: (x - a) / (b - a) });
+  for (let i = 0; i < 8; i++) E.push({ t: 18.5 + 2.1 * i / 7.5, type: 'lap', i });
+  for (let x = 24.7; x < 26.4; x += .05) E.push({ t: +x.toFixed(3), type: 'pop2' });
+  E.push({ t: 24.0, type: 'lock' }, { t: 30.3, type: 'lock' }, { t: 37.0, type: 'inset' }, { t: 41.15, type: 'lock' });
+  E.push({ t: 17.6, type: 'wind', d: 2.4 });
+  E.push({ t: 31.0, type: 'beam', d: 2.3 }, { t: 37.2, type: 'stream', d: 4.0 }, { t: 40.4, type: 'fire' });
+  for (const b of BLINKS) E.push({ t: b, type: 'blink' });
+  for (const [a] of MOVES) E.push({ t: a - .4, type: 'servo' });
+  E.push({ t: 43.6, type: 'land' }, { t: 44.8, type: 'joy' });
+  return E.sort((a, b) => a.t - b.t);
+}
+
+function drawFrame(t) {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  uid = 0; defs = el('defs');
+  const L = Lat(t);
+  CAM = { L, z: W / Math.pow(10, L), c: centreOf(L) };
+  el('rect', { x: 0, y: 0, width: W, height: H, fill: C.night });
+  const BG = g(svg), WORLD = g(svg), UI = g(svg);
+  stars(BG, t);
+  drawAndromeda(WORLD, t); drawMilkyWay(WORLD, t); drawSun(WORLD, t); drawEarthDots(WORLD, t);
+  drawEarth(WORLD, t); drawClouds(WORLD); drawPerson(WORLD, t); drawAtomLevel(WORLD, t);
+
+  // --- level marks and native moves ---
+  const gs = guideState(t), Pg = gs.P;
+  // atom: the guide fires at the nucleus; the ring locks; the label
+  const nx = sx(0), ny = sy(0);
+  if (t < 5.6) {
+    Pg.look = [-.85, .55];
+    const lens = lensAt(gs.x, gs.y, gs.s, Pg);
+    sight(UI, lens, [nx + 40, ny - 40], 1.6, t, 2.5, { rate: 40 });
+    ring(UI, nx, ny, Math.max(RNUC * CAM.z * 2.4, 34), 2.4, t, 5.4);
+  }
+  label(UI, nx + 120, ny + 150, 'THE NUCLEUS', 'nearly all the mass', 2.5, 5.4, t, [nx + 30, ny + 40]);
+  label(UI, 600, 420, 'GUIDE NOT TO SCALE', '', 1.0, 4.8, t);
+  // Earth: the sight line becomes light lapping the planet
+  if (t > 18.0 && t < 22.95) {
+    const X = sx(EC[0]), Y = sy(EC[1]), R = RE * CAM.z * 1.13;
+    const head = seg(t, 18.5, 20.6) * 7.5;
+    const fade = 1 - ss(seg(t, 22.5, 22.9));
+    if (head > 0) for (let i = 0; i < 34; i++) {
+      const a = (head - i * .012) * Math.PI * 2 - Math.PI / 2;
+      if (head - i * .012 < 0) break;
+      const r = (8 - i * .2) * fade * (t < 20.6 ? 1 : .8);
+      if (r > .3) el('circle', { cx: r1(X + Math.cos(a) * R), cy: r1(Y + Math.sin(a) * R), r: r1(r), fill: C.sun }, UI);
+    }
+    label(UI, 640, 1360, 'SLOWED DOWN', 'about 3×', 18.7, 22.8, t, [X + R * .5, Y + R * .87]);
+  }
+  // Sun: Earth marked at true scale beside it
+  if (t > 23.6 && t < 29.4) {
+    const ex = sx(EC[0]), ey = sy(EC[1]);
+    ring(UI, ex, ey, 14, 23.9, t, 29.2);
+    label(UI, ex + 70, ey + 4, 'EARTH', 'sizes to scale, not distance', 24.0, 29.1, t, [ex + 24, ey - 10]);
+  }
+  // galaxy: where we are, and light crossing the disk
+  if (t > 30.0 && t < 35.8) {
+    const sxS = sx(SC[0]), syS = sy(SC[1]);
+    ring(UI, sxS, syS, 16, 30.2, t, 35.5);
+    label(UI, sxS + 60, syS + 70, 'WE ARE HERE', '', 30.4, 35.4, t, [sxS + 18, syS + 18]);
+    const R = RMW * CAM.z, gx = sx(MWC[0]), gy = sy(MWC[1]);
+    const u = seg(t, 31.0, 33.3), fade = 1 - ss(seg(t, 35.0, 35.5));
+    if (u > 0) for (let i = 0; i < 26; i++) {
+      const v = u - i * .012; if (v < 0) break;
+      const r = (7 - i * .22) * fade; if (r > .3) el('circle', { cx: r1(gx - R + 2 * R * v), cy: r1(gy + 330), r: r1(r), fill: C.sun }, UI);
+    }
+    if (u > 0) { el('path', { d: `M${r1(gx - R)},${r1(gy + 312)}L${r1(gx - R)},${r1(gy + 348)}M${r1(gx + R)},${r1(gy + 312)}L${r1(gx + R)},${r1(gy + 348)}`, stroke: C.mist, 'stroke-width': 3, 'stroke-linecap': 'round' }, UI); }
+  }
+  // Andromeda: a magnifier inset, and its old light streaming to us
+  if (t > 36.6 && t < 41.8) {
+    const ax = sx(ANC[0]), ay = sy(ANC[1]), mx = sx(MWC[0]), my = sy(MWC[1]);
+    sight(UI, [ax - 10, ay + 18], [mx + 6, my - 12], 37.2, t, 41.2, { rate: 30, speed: 30, gap: 30, r: 4.5 });
+    const k = spr((t - 37.0) / .55) * (1 - ss(seg(t, 41.0, 41.4)));
+    if (k > .01) {
+      const ix = 320, iy = 760, ir = 170 * k;
+      el('path', { d: `M${r1(ix + ir * .7)},${r1(iy - ir * .7)}L${r1(ax - 18)},${r1(ay + 8)}`, stroke: C.cream, 'stroke-width': 2.5, 'stroke-linecap': 'round' }, UI);
+      el('circle', { cx: ix, cy: iy, r: r1(ir + 12), fill: C.n3 }, UI);
+      el('circle', { cx: ix, cy: iy, r: r1(ir), fill: C.night }, UI);
+      const IG = g(UI, { 'clip-path': clipOf('circle', { cx: ix, cy: iy, r: r1(ir) }) });
+      galaxy(IG, ix, iy, 140 * k, -38, .36, 91, [C.coral, C.cream, C.mist, C.coralD]);
+      el('circle', { cx: ix, cy: iy, r: r1(ir), fill: 'none', stroke: C.cream, 'stroke-width': 4 }, UI);
+      el('circle', { cx: r1(ax), cy: r1(ay), r: 26, fill: 'none', stroke: C.cream, 'stroke-width': 2.5 }, UI);
+      label(UI, 200, 990, 'ANDROMEDA', 'our big neighbour', 37.4, 41.3, t);
+    }
+    // the guide aims home
+    if (t > 40.2) { Pg.look = [-.5, .9]; sight(UI, lensAt(gs.x, gs.y, gs.s, Pg), [mx + 14, my - 14], 40.4, t, 41.5, { rate: 50 }); ring(UI, mx, my, 34, 41.15, t, 42.1); }
+  }
+  // the dive: a ring locks on each level as we pass it
+  if (t > 41.6 && t < 43.8) {
+    for (const [Lp, obj] of [[9.24, 'sun'], [7.25, 'earth']]) {
+      const d = Math.abs(CAM.L - Lp); if (d > .9) continue;
+      const r = obj === 'sun' ? RS * CAM.z * 1.2 : RE * CAM.z * 1.2, c = obj === 'sun' ? SC : EC;
+      const R = Math.min(r, 700);
+      el('circle', { cx: r1(sx(c[0])), cy: r1(sy(c[1])), r: r1(R), fill: 'none', stroke: C.sun, 'stroke-width': 4 }, UI);
+    }
+  }
+  // home: you are here
+  if (t > 43.6) {
+    const fx = sx(0), fy = sy(.6);
+    ring(UI, sx(-.3), sy(1.05), 1.15 * CAM.z, 44.0, t);
+    label(UI, 60, 430, 'YOU ARE HERE', '7 octillion atoms', 44.3, 99, t, [sx(-.3) - 300, sy(1.05) - 300]);
+  }
+  // look direction follows the current subject
+  if (t >= 5.6 && t < 40.2) Pg.look = t < 12 ? [-.8, .6] : t < 17 ? [-.9, .4] : t < 23.5 ? [-.85, .55] : t < 29.5 ? [-.7, .7] : t < 36 ? [-.8, .6] : [-.9, .2];
+  if (t > 43.6) Pg.look = [-.9, -.1];
+  for (const B of BLOCKS) titleBlock(UI, t, B);
+  if (gs.s > .5) guide(UI, gs.x, gs.y, gs.s, Pg);
+  instrument(UI, t);
+  subtitles(UI, t);
+}
+
+window.DUR = DUR;
+window.render = t => drawFrame(Math.min(t, DUR - 1e-6));
+window.EV = events();
+window.CUES = CUES;
+window.TEXTS = t => {
+  TXT = []; drawFrame(t);
+  const out = TXT.filter(e => e.el.isConnected && e.el.textContent.trim()).map(e => { const r = e.el.getBoundingClientRect(); return { id: e.id, text: e.el.textContent, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, pass: e.pass }; });
+  TXT = null; return out;
+};
+document.fonts.load('600 30px Jost').then(() => document.fonts.ready).then(() => { drawFrame(0); window.READY = true; });
+</script>
+</body></html>

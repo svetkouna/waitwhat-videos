@@ -1,0 +1,38 @@
+[
+ {
+  "id": "v1",
+  "text": "On the Moon, you could jump about six times higher than on Earth.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v2",
+  "text": "Its gravity is only about one sixth of Earth's.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v3",
+  "text": "A half-metre jump here becomes about three metres there. And you'd hang in the air for almost four seconds.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v4",
+  "text": "Even in daylight, the sky is black. There's no air to scatter the sunlight.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v5",
+  "text": "And your footprints could last for millions of years. No wind or rain will wipe them away.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v6",
+  "text": "Wait... what? Follow for more.",
+  "voice": "bm_george",
+  "speed": 0.9
+ }
+]

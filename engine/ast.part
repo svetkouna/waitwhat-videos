@@ -1,0 +1,19 @@
+// "you": a small astronaut; P.sq < 0 stretches it tall and thin (spaghettification), P.rot spins it
+function hero(G, x, y, s, P = {}) {
+  const q = P.sq || 0, k = s / 100;
+  const A = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(P.rot || 0)}) scale(${(k * (1 + q)).toFixed(4)},${(k * (1 - q * 1.6)).toFixed(4)})` });
+  const fl = (P.flap || 0) * .6;
+  capsule(A, -34, 20, -70, 60 + fl, 15, C.cream); capsule(A, 34, 20, 70, 60 - fl, 15, C.cream);
+  capsule(A, -18, 90, -26, 150, 17, C.creamD); capsule(A, 18, 90, 26, 150, 17, C.creamD);
+  el('rect', { x: -44, y: 0, width: 88, height: 110, rx: 34, fill: C.cream }, A);
+  el('rect', { x: -22, y: 30, width: 44, height: 30, rx: 8, fill: C.coral }, A);
+  if (P.noHelmet) { el('circle', { cx: 0, cy: -38, r: 40, fill: C.skin }, A); el('path', { d: 'M-40,-52 Q0,-96 40,-52 Q20,-70 0,-66 Q-20,-70 -40,-52 Z', fill: C.coralD }, A); el('circle', { cx: -14, cy: -40, r: 5, fill: C.night }, A); el('circle', { cx: 14, cy: -40, r: 5, fill: C.night }, A); el('ellipse', { cx: 0, cy: -18, rx: 9, ry: P.mouth || 4, fill: C.night }, A); }
+  else { el('circle', { cx: 0, cy: -40, r: 52, fill: C.cream }, A);
+  el('rect', { x: -38, y: -66, width: 76, height: 46, rx: 22, fill: C.blue }, A);
+  el('rect', { x: -26, y: -60, width: 22, height: 12, rx: 6, fill: C.mist }, A); }
+}
+function speedLines(G, lt, n = 10, dir = -1) { const R = rng(4); for (let i = 0; i < n; i++) { const x = -480 + R() * 960, L = 80 + R() * 160, y = ((R() * 1000 + lt * 900 * -dir) % 1000) - 560; capsule(G, x, y, x, y + L * -dir, 3, C.mist); } }
+function bigArrow(G, x, y0, y1, w, col, label) { arrow(G, [x, y0], [x, y1], 1, col, w); if (label) smallCaps(G, x + 40, (y0 + y1) / 2, label, col, 'start', 26); }
+
+function rocket(G, x, y, s, rot = 0) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` }); el('path', { d: 'M0,-70 Q28,-40 26,30 L-26,30 Q-28,-40 0,-70 Z', fill: C.cream }, K); el('circle', { cx: 0, cy: -16, r: 11, fill: C.blue }, K); el('path', { d: 'M-26,10 L-44,40 L-26,34 Z M26,10 L44,40 L26,34 Z', fill: C.coral }, K); el('path', { d: 'M-14,30 L0,64 L14,30 Z', fill: C.sun }, K); }
+function stamp(G, x, y, txt, size = 120, col = C.sun) { text(G, x, y, txt, { 'font-size': size, 'font-weight': 800, fill: col, 'text-anchor': 'middle', stroke: C.night, 'stroke-width': 12, 'paint-order': 'stroke' }, { id: 'st' + txt, pass: true }); }

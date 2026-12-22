@@ -1,0 +1,38 @@
+[
+ {
+  "id": "v1",
+  "text": "A billion dollars in hundred-dollar bills weighs about ten tonnes.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v2",
+  "text": "Every US banknote weighs about one gram.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v3",
+  "text": "So a million dollars in hundreds is ten thousand notes. About ten kilograms. It fits in a backpack.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v4",
+  "text": "A billion is a thousand times more. Ten million notes. As heavy as two elephants.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v5",
+  "text": "Stack them up, and the pile would be over a kilometre tall. Taller than the world's tallest building.",
+  "voice": "bm_george",
+  "speed": 0.93
+ },
+ {
+  "id": "v6",
+  "text": "Wait... what? Follow for more.",
+  "voice": "bm_george",
+  "speed": 0.9
+ }
+]

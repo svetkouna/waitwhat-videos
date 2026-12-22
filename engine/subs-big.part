@@ -1,0 +1,20 @@
+// ---------- subtitles: bigger, bottom left, on an opaque night plate, wrapping onto two lines when needed ----------
+function subtitles(p, t) {
+  for (const c of CUES) {
+    if (t < c.t0 || t >= c.t1) continue;
+    const k = eo(seg(t, c.t0, c.t0 + .16));
+    const G = g(p), FS = 50, LH = 62, MAXW = 740, X = 106, BOT = 1440;
+    const probe = el('text', { x: -2000, y: -2000, 'font-size': FS, 'font-weight': 600 }, G);
+    const words = c.text.split(' '), lines = [];
+    let cur = '';
+    for (const w of words) { const tryS = cur ? cur + ' ' + w : w; probe.textContent = tryS; if (probe.getComputedTextLength() > MAXW && cur) { lines.push(cur); cur = w; } else cur = tryS; }
+    if (cur) lines.push(cur);
+    let maxw = 0; for (const l of lines) { probe.textContent = l; maxw = Math.max(maxw, probe.getComputedTextLength()); }
+    probe.remove();
+    const h = lines.length * LH + 30, top = BOT - h;
+    el('rect', { x: 70, y: r1(top), width: r1(maxw + 72), height: r1(h), rx: 18, fill: C.night }, G);
+    const T = g(G, { 'clip-path': clipOf('rect', { x: 0, y: r1(top + 4), width: W, height: r1(h - 8) }) });
+    lines.forEach((l, i) => text(T, X, top + 15 + LH * (i + 1) - 14 + (1 - k) * 40, l, { 'font-size': FS, 'font-weight': 600, fill: C.cream }, { id: 'sub' + i, pass: true }));
+    el('rect', { x: 86, y: r1(top + 18), width: 6, height: r1((h - 36) * k), rx: 3, fill: C.sun }, G);
+  }
+}

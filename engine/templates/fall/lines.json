@@ -1,0 +1,10 @@
+[
+ {"id":"v1","text":"If you fell into a black hole, you'd be stretched like spaghetti.","voice":"bm_george","speed":0.93},
+ {"id":"v2","text":"Gravity pulls much harder on your feet than on your head. And that difference stretches you.","voice":"bm_george","speed":0.95},
+ {"id":"v3","text":"Scientists really call this spaghettification.","voice":"bm_george","speed":0.9},
+ {"id":"v4","text":"Near a small black hole, it would rip you apart before you even reach the edge.","voice":"bm_george","speed":0.95},
+ {"id":"v5","text":"But near a giant one, you could cross the edge without feeling a thing.","voice":"bm_george","speed":0.93},
+ {"id":"v6","text":"To a friend watching from far away, you'd seem to slow down, fade, and freeze, just outside the edge.","voice":"bm_george","speed":0.95},
+ {"id":"v7","text":"And once you're inside, every path leads to the centre.","voice":"bm_george","speed":0.92},
+ {"id":"v8","text":"Wait... what? Follow for more.","voice":"bm_george","speed":0.9}
+]

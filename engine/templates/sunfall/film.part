@@ -1,0 +1,98 @@
+
+// ================= KIT: small flat props shared by the new films =================
+function planet(G, x, y, r, base, shade, opt = {}) {
+  if (opt.halo) halo(G, x, y, r * 1.16, r * 1.32);
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, base, shade, r * .14, r * .11);
+  if (opt.spots) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); const R = rng(opt.seed || 3); for (let i = 0; i < opt.spots; i++) { const a = R() * 6.28, d = R() * r * .75, rr = r * (.08 + R() * .16); el('path', { d: blob(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 7, i + (opt.seed || 3), .35), fill: opt.spotFill || shade }, S); } }
+  if (opt.bands) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); for (const [dy, h] of opt.bands) el('rect', { x: r1(x - r), y: r1(y + dy * r), width: r1(2 * r), height: r1(h * r), fill: shade }, S); }
+}
+function earth(G, x, y, r, seed = 2) {
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, C.blue, C.blueD, r * .14, r * .11);
+  const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) });
+  for (const [dx, dy, rr, sd] of [[-.35, -.25, .38, seed], [.4, .3, .34, seed + 3], [.1, -.62, .2, seed + 5]]) el('path', { d: blob(x + dx * r, y + dy * r, rr * r, 8, sd, .5), fill: C.mint }, S);
+}
+function car(G, x, y, s, rot = 0, col = C.coral) {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` });
+  el('rect', { x: -60, y: -26, width: 120, height: 34, rx: 12, fill: col }, K);
+  el('path', { d: 'M-34,-26 L-22,-50 L26,-50 L40,-26 Z', fill: col }, K);
+  el('path', { d: 'M-24,-28 L-16,-44 L-2,-44 L-2,-28 Z M4,-28 L4,-44 L22,-44 L31,-28 Z', fill: C.cream }, K);
+  for (const wx of [-34, 34]) { el('circle', { cx: wx, cy: 10, r: 15, fill: C.night }, K); el('circle', { cx: wx, cy: 10, r: 6, fill: C.mist }, K); }
+  el('circle', { cx: 56, cy: -14, r: 6, fill: C.sun }, K);
+  return K;
+}
+function bigText(G, x, y, s, size, fill = C.cream, anchor = 'middle', id) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 700, fill, 'text-anchor': anchor }, { id: id || s, pass: true }); }
+function smallCaps(G, x, y, s, fill = C.sun, anchor = 'middle', size = 24) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 600, fill, 'text-anchor': anchor, 'letter-spacing': 3 }, { id: s, pass: true }); }
+function arrow(G, a, b, k, col = C.sun, w = 8) {
+  if (k <= 0) return; const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  el('path', { d: `M${r1(a[0])},${r1(a[1])} L${r1(x)},${r1(y)}`, stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }, G);
+  const h = w * 3; el('path', { d: `M${r1(x + Math.cos(ang) * h * .6)},${r1(y + Math.sin(ang) * h * .6)} L${r1(x + Math.cos(ang + 2.4) * h)},${r1(y + Math.sin(ang + 2.4) * h)} L${r1(x + Math.cos(ang - 2.4) * h)},${r1(y + Math.sin(ang - 2.4) * h)} Z`, fill: col }, G);
+}
+function dots(G, a, b, k, col = C.sun, r = 5, gap = 26) { const L0 = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L0 < 1) return; const D = Math.hypot(b[0] - a[0], b[1] - a[1]) * k, n = Math.floor(D / gap); for (let i = 0; i <= n; i++) { const u = i * gap / Math.hypot(b[0] - a[0], b[1] - a[1]); el('circle', { cx: r1(lerp(a[0], b[0], u)), cy: r1(lerp(a[1], b[1], u)), r, fill: col }, G); } }
+function person(G, x, y, s, col = C.coral) {
+  const P = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('circle', { cx: 0, cy: -150, r: 26, fill: C.skin || '#F0DCC0' }, P);
+  capsule(P, 0, -110, 0, -50, 26, col); capsule(P, -10, -40, -14, 0, 11, C.night); capsule(P, 10, -40, 14, 0, 11, C.night);
+  capsule(P, -24, -105, -40, -62, 9, col); capsule(P, 24, -105, 40, -62, 9, col);
+  return P;
+}
+function cube(G, x, y, s, col = C.cream, side = C.creamD, top = '#FFFFFF') {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('path', { d: 'M-50,-20 L0,-45 L50,-20 L0,5 Z', fill: top }, K);
+  el('path', { d: 'M-50,-20 L0,5 L0,65 L-50,40 Z', fill: col }, K);
+  el('path', { d: 'M50,-20 L0,5 L0,65 L50,40 Z', fill: side }, K);
+  return K;
+}
+function mountain(G, x, y, w, h) { el('path', { d: `M${r1(x - w / 2)},${r1(y)} L${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} Z`, fill: C.creamD }, G); el('path', { d: `M${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} L${r1(x + w * .18)},${r1(y)} Z`, fill: C.mist }, G); el('path', { d: `M${r1(x - w * .12)},${r1(y - h * .76)} L${r1(x)},${r1(y - h)} L${r1(x + w * .12)},${r1(y - h * .76)} L${r1(x + w * .04)},${r1(y - h * .8)} L${r1(x)},${r1(y - h * .74)} L${r1(x - w * .05)},${r1(y - h * .8)} Z`, fill: C.cream }, G); }
+function skyline(G, x, y, w, seed = 4, col = C.mist) { const R = rng(seed); let xx = x - w / 2; while (xx < x + w / 2) { const bw = 30 + R() * 40, bh = 60 + R() * 160; el('rect', { x: r1(xx), y: r1(y - bh), width: r1(bw - 6), height: r1(bh), rx: 4, fill: col }, G); xx += bw; } }
+function squeeze(G, x, y, R, k) { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, d0 = R + 120, d1 = R + 40; arrow(G, [x + Math.cos(a) * d0, y + Math.sin(a) * d0], [x + Math.cos(a) * d1, y + Math.sin(a) * d1], k, C.sun, 8); } }
+// "you": a small astronaut; P.sq < 0 stretches it tall and thin (spaghettification), P.rot spins it
+function hero(G, x, y, s, P = {}) {
+  const q = P.sq || 0, k = s / 100;
+  const A = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(P.rot || 0)}) scale(${(k * (1 + q)).toFixed(4)},${(k * (1 - q * 1.6)).toFixed(4)})` });
+  const fl = (P.flap || 0) * .6;
+  capsule(A, -34, 20, -70, 60 + fl, 15, C.cream); capsule(A, 34, 20, 70, 60 - fl, 15, C.cream);
+  capsule(A, -18, 90, -26, 150, 17, C.creamD); capsule(A, 18, 90, 26, 150, 17, C.creamD);
+  el('rect', { x: -44, y: 0, width: 88, height: 110, rx: 34, fill: C.cream }, A);
+  el('rect', { x: -22, y: 30, width: 44, height: 30, rx: 8, fill: C.coral }, A);
+  if (P.noHelmet) { el('circle', { cx: 0, cy: -38, r: 40, fill: C.skin }, A); el('path', { d: 'M-40,-52 Q0,-96 40,-52 Q20,-70 0,-66 Q-20,-70 -40,-52 Z', fill: C.coralD }, A); el('circle', { cx: -14, cy: -40, r: 5, fill: C.night }, A); el('circle', { cx: 14, cy: -40, r: 5, fill: C.night }, A); el('ellipse', { cx: 0, cy: -18, rx: 9, ry: P.mouth || 4, fill: C.night }, A); }
+  else { el('circle', { cx: 0, cy: -40, r: 52, fill: C.cream }, A);
+  el('rect', { x: -38, y: -66, width: 76, height: 46, rx: 22, fill: C.blue }, A);
+  el('rect', { x: -26, y: -60, width: 22, height: 12, rx: 6, fill: C.mist }, A); }
+}
+function speedLines(G, lt, n = 10, dir = -1) { const R = rng(4); for (let i = 0; i < n; i++) { const x = -480 + R() * 960, L = 80 + R() * 160, y = ((R() * 1000 + lt * 900 * -dir) % 1000) - 560; capsule(G, x, y, x, y + L * -dir, 3, C.mist); } }
+function bigArrow(G, x, y0, y1, w, col, label) { arrow(G, [x, y0], [x, y1], 1, col, w); if (label) smallCaps(G, x + 40, (y0 + y1) / 2, label, col, 'start', 26); }
+
+function rocket(G, x, y, s, rot = 0) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` }); el('path', { d: 'M0,-70 Q28,-40 26,30 L-26,30 Q-28,-40 0,-70 Z', fill: C.cream }, K); el('circle', { cx: 0, cy: -16, r: 11, fill: C.blue }, K); el('path', { d: 'M-26,10 L-44,40 L-26,34 Z M26,10 L44,40 L26,34 Z', fill: C.coral }, K); el('path', { d: 'M-14,30 L0,64 L14,30 Z', fill: C.sun }, K); }
+function stamp(G, x, y, txt, size = 120, col = C.sun) { text(G, x, y, txt, { 'font-size': size, 'font-weight': 800, fill: col, 'text-anchor': 'middle', stroke: C.night, 'stroke-width': 12, 'paint-order': 'stroke' }, { id: 'st' + txt, pass: true }); }
+// ===== WHAT IF YOU FLEW INTO THE SUN? (NASA Goddard: "It's Surprisingly Hard to Go to the Sun") =====
+const FILM = { gaugeLabel: '', caps: 'kinetic', outro: true,
+  hiWords: ['sun', 'mars', 'sideways', 'miss', 'cancel', 'venus', 'surface', 'degrees', 'follow'],
+  vo: VDUR, hook: { big: ['55×', 'MORE ENERGY'], small: 'to fly into the Sun than to Mars', size: 120, y: 380, hi: 0 },
+  subs: {
+    v1: ['Flying into the Sun takes', '55 times more energy', 'than flying to Mars.'],
+    v2: ['Earth races around the Sun', 'at 30 km every second,', 'almost entirely sideways.'],
+    v3: ['Point a rocket straight at the Sun,', 'and that sideways speed', 'makes it miss.'],
+    v4: ['To fall in, you’d have to', 'cancel almost all of it.'],
+    v5: ['Even NASA’s Parker Solar Probe', 'needed 7 flybys of Venus,', 'just to get close.'],
+    v6: ['And there’s no surface to land on.', 'Just glowing gas,', 'at thousands of degrees.'],
+    v7: ['Wait… what?', 'Follow for more.'],
+  },
+  stops: [
+    { voices: ['v1'], glyph: C.sun, gauge: '', bg: null,
+      draw(G, t, lt) { planet(G, 120, 300, 240, C.sun, C.sunD, { halo: 1, spots: 5, seed: 21, spotFill: C.sunD }); hero(G, -250, 60 + 10 * Math.sin(lt * 2), 80, { rot: -15 + 6 * Math.sin(lt * 2) }); } },
+    { voices: ['v2'], glyph: C.blue, gauge: '', bg: null, block: { tag: 'EARTH’S SIDEWAYS SPEED', big: '30 km', unit: 'every second' },
+      draw(G, t, lt) { el('circle', { cx: 0, cy: 20, r: 330, fill: 'none', stroke: C.n3, 'stroke-width': 6, 'stroke-dasharray': '4 16' }, G); planet(G, 0, 20, 95, C.sun, C.sunD, { halo: 1 }); const a = -1.9 + lt * .35, ex = Math.cos(a) * 330, ey = 20 + Math.sin(a) * 330; earth(G, ex, ey, 34); arrow(G, [ex, ey], [ex - Math.sin(a) * 190, ey + Math.cos(a) * 190], eo(seg(lt, .4, 1.2)), C.sun, 9); } },
+    { voices: ['v3'], glyph: C.coral, gauge: '', bg: null, block: { tag: 'AIM STRAIGHT AT THE SUN…', big: 'miss', unit: '' },
+      draw(G, t, lt) { planet(G, 0, -160, 110, C.sun, C.sunD, { halo: 1 }); earth(G, -320, 260, 40); const k = eio(seg(lt, .4, 3.6)), P0 = [-300, 220], P1 = [-120, -260], P2 = [260, -280]; const bx = (u) => [(1 - u) * (1 - u) * P0[0] + 2 * (1 - u) * u * P1[0] + u * u * P2[0], (1 - u) * (1 - u) * P0[1] + 2 * (1 - u) * u * P1[1] + u * u * P2[1]]; const pts = []; for (let i = 0; i <= 30 * k; i++) pts.push(bx(i / 30)); if (pts.length > 1) el('polyline', { points: pts.map(p => p.map(r1).join(',')).join(' '), fill: 'none', stroke: C.mist, 'stroke-width': 5, 'stroke-dasharray': '6 14' }, G); const p = bx(k), q = bx(Math.min(1, k + .02)); rocket(G, p[0], p[1], .9, Math.atan2(q[1] - p[1], q[0] - p[0]) * 57.3 + 90); if (k > .95) stamp(G, 250, -360, 'MISSED!', 80, C.coral); } },
+    { voices: ['v4'], glyph: C.mist, gauge: '', bg: null, block: { tag: 'TO FALL IN, CANCEL', big: '30 km/s', unit: '' },
+      draw(G, t, lt) { const k = eio(seg(lt, .4, 3)); el('rect', { x: -360, y: 200, width: 720, height: 40, rx: 20, fill: C.n3 }, G); el('rect', { x: -360, y: 200, width: r1(720 * (1 - k)), height: 40, rx: 20, fill: C.sun }, G); smallCaps(G, -360, 180, 'SIDEWAYS SPEED', C.mist, 'start'); smallCaps(G, 360, 290, (30 * (1 - k)).toFixed(0) + ' KM/S', C.sun, 'end', 34); rocket(G, 0, -40, 1.3, 90 - 20 * k); arrow(G, [-80, -40], [-320, -40], eo(seg(lt, .3, .9)), C.coral, 12); } },
+    { voices: ['v5'], glyph: C.coral, gauge: '', bg: null, block: { tag: 'PARKER SOLAR PROBE', big: '7', unit: 'Venus flybys' },
+      draw(G, t, lt) { planet(G, 0, 0, 60, C.sun, C.sunD, { halo: 1 }); el('circle', { cx: 0, cy: 0, r: 230, fill: 'none', stroke: C.n3, 'stroke-width': 5, 'stroke-dasharray': '4 14' }, G); const k = eio(seg(lt, .3, 5)); const pts = []; for (let i = 0; i <= 200 * k; i++) { const u = i / 200, a = u * 7 * 6.283, r = lerp(420, 110, u) * (1 + .25 * Math.cos(a)); pts.push([Math.cos(a) * r, Math.sin(a) * r * .9]); } if (pts.length > 1) el('polyline', { points: pts.map(p => p.map(r1).join(',')).join(' '), fill: 'none', stroke: C.mist, 'stroke-width': 3, opacity: .8 }, G); if (pts.length) { const p = pts[pts.length - 1]; rocket(G, p[0], p[1], .5, lt * 60); } const va = lt * .9; planet(G, Math.cos(va) * 230, Math.sin(va) * 230, 26, C.creamD, C.sunD); } },
+    { voices: ['v6'], glyph: C.sun, gauge: '', bg: null, block: { tag: 'THE “SURFACE”', big: '5,500', unit: '°C gas' },
+      draw(G, t, lt) { const S = g(G, { 'clip-path': clipOf('rect', { x: -720, y: -1240, width: 1440, height: 2480, rx: 60 }) }); halo(S, 0, 1500, 1260, 1330); el('circle', { cx: 0, cy: 1500, r: 1250, fill: C.sun }, S); for (let i = 0; i < 9; i++) { const x = -480 + i * 120 + 30 * Math.sin(lt + i), y = 290 + 30 * Math.sin(lt * 2 + i); el('path', { d: blob(x, y, 40, 7, i, .4), fill: C.sunD }, S); } hero(G, 0, -60 + 12 * Math.sin(lt * 2), 100, { flap: 10 * Math.sin(lt * 9) }); for (let i = 0; i < 3; i++) el('path', { d: `M${-60 + i * 60},${-210 - ((lt * 60 + i * 30) % 80)} q12,-14 0,-28 q-12,-14 0,-28`, fill: 'none', stroke: C.coral, 'stroke-width': 6, 'stroke-linecap': 'round' }, G); } },
+    { voices: ['v7'], extra: 1.6, glyph: C.sun, gauge: '', bg: null, draw(G, t, lt) {} },
+  ],
+  events(E) { for (let i = 1; i < 7; i++) E.push({ t: TL.st[i].a + .4, type: 'zip', d: 1.2 }); E.push({ t: .05, type: 'thunder' }, { t: TL.st[2].a + 3.6, type: 'crack' }, { t: TL.st[6].a + .3, type: 'pop' }); },
+};
+startStops();
+</script></body></html>

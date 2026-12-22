@@ -1,0 +1,47 @@
+
+// ================= KIT: small flat props shared by the new films =================
+function planet(G, x, y, r, base, shade, opt = {}) {
+  if (opt.halo) halo(G, x, y, r * 1.16, r * 1.32);
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, base, shade, r * .14, r * .11);
+  if (opt.spots) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); const R = rng(opt.seed || 3); for (let i = 0; i < opt.spots; i++) { const a = R() * 6.28, d = R() * r * .75, rr = r * (.08 + R() * .16); el('path', { d: blob(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 7, i + (opt.seed || 3), .35), fill: opt.spotFill || shade }, S); } }
+  if (opt.bands) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); for (const [dy, h] of opt.bands) el('rect', { x: r1(x - r), y: r1(y + dy * r), width: r1(2 * r), height: r1(h * r), fill: shade }, S); }
+}
+function earth(G, x, y, r, seed = 2) {
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, C.blue, C.blueD, r * .14, r * .11);
+  const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) });
+  for (const [dx, dy, rr, sd] of [[-.35, -.25, .38, seed], [.4, .3, .34, seed + 3], [.1, -.62, .2, seed + 5]]) el('path', { d: blob(x + dx * r, y + dy * r, rr * r, 8, sd, .5), fill: C.mint }, S);
+}
+function car(G, x, y, s, rot = 0, col = C.coral) {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` });
+  el('rect', { x: -60, y: -26, width: 120, height: 34, rx: 12, fill: col }, K);
+  el('path', { d: 'M-34,-26 L-22,-50 L26,-50 L40,-26 Z', fill: col }, K);
+  el('path', { d: 'M-24,-28 L-16,-44 L-2,-44 L-2,-28 Z M4,-28 L4,-44 L22,-44 L31,-28 Z', fill: C.cream }, K);
+  for (const wx of [-34, 34]) { el('circle', { cx: wx, cy: 10, r: 15, fill: C.night }, K); el('circle', { cx: wx, cy: 10, r: 6, fill: C.mist }, K); }
+  el('circle', { cx: 56, cy: -14, r: 6, fill: C.sun }, K);
+  return K;
+}
+function bigText(G, x, y, s, size, fill = C.cream, anchor = 'middle', id) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 700, fill, 'text-anchor': anchor }, { id: id || s, pass: true }); }
+function smallCaps(G, x, y, s, fill = C.sun, anchor = 'middle', size = 24) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 600, fill, 'text-anchor': anchor, 'letter-spacing': 3 }, { id: s, pass: true }); }
+function arrow(G, a, b, k, col = C.sun, w = 8) {
+  if (k <= 0) return; const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  el('path', { d: `M${r1(a[0])},${r1(a[1])} L${r1(x)},${r1(y)}`, stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }, G);
+  const h = w * 3; el('path', { d: `M${r1(x + Math.cos(ang) * h * .6)},${r1(y + Math.sin(ang) * h * .6)} L${r1(x + Math.cos(ang + 2.4) * h)},${r1(y + Math.sin(ang + 2.4) * h)} L${r1(x + Math.cos(ang - 2.4) * h)},${r1(y + Math.sin(ang - 2.4) * h)} Z`, fill: col }, G);
+}
+function dots(G, a, b, k, col = C.sun, r = 5, gap = 26) { const L0 = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L0 < 1) return; const D = Math.hypot(b[0] - a[0], b[1] - a[1]) * k, n = Math.floor(D / gap); for (let i = 0; i <= n; i++) { const u = i * gap / Math.hypot(b[0] - a[0], b[1] - a[1]); el('circle', { cx: r1(lerp(a[0], b[0], u)), cy: r1(lerp(a[1], b[1], u)), r, fill: col }, G); } }
+function person(G, x, y, s, col = C.coral) {
+  const P = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('circle', { cx: 0, cy: -150, r: 26, fill: C.skin || '#F0DCC0' }, P);
+  capsule(P, 0, -110, 0, -50, 26, col); capsule(P, -10, -40, -14, 0, 11, C.night); capsule(P, 10, -40, 14, 0, 11, C.night);
+  capsule(P, -24, -105, -40, -62, 9, col); capsule(P, 24, -105, 40, -62, 9, col);
+  return P;
+}
+function cube(G, x, y, s, col = C.cream, side = C.creamD, top = '#FFFFFF') {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('path', { d: 'M-50,-20 L0,-45 L50,-20 L0,5 Z', fill: top }, K);
+  el('path', { d: 'M-50,-20 L0,5 L0,65 L-50,40 Z', fill: col }, K);
+  el('path', { d: 'M50,-20 L0,5 L0,65 L50,40 Z', fill: side }, K);
+  return K;
+}
+function mountain(G, x, y, w, h) { el('path', { d: `M${r1(x - w / 2)},${r1(y)} L${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} Z`, fill: C.creamD }, G); el('path', { d: `M${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} L${r1(x + w * .18)},${r1(y)} Z`, fill: C.mist }, G); el('path', { d: `M${r1(x - w * .12)},${r1(y - h * .76)} L${r1(x)},${r1(y - h)} L${r1(x + w * .12)},${r1(y - h * .76)} L${r1(x + w * .04)},${r1(y - h * .8)} L${r1(x)},${r1(y - h * .74)} L${r1(x - w * .05)},${r1(y - h * .8)} Z`, fill: C.cream }, G); }
+function skyline(G, x, y, w, seed = 4, col = C.mist) { const R = rng(seed); let xx = x - w / 2; while (xx < x + w / 2) { const bw = 30 + R() * 40, bh = 60 + R() * 160; el('rect', { x: r1(xx), y: r1(y - bh), width: r1(bw - 6), height: r1(bh), rx: 4, fill: col }, G); xx += bw; } }
+function squeeze(G, x, y, R, k) { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, d0 = R + 120, d1 = R + 40; arrow(G, [x + Math.cos(a) * d0, y + Math.sin(a) * d0], [x + Math.cos(a) * d1, y + Math.sin(a) * d1], k, C.sun, 8); } }
