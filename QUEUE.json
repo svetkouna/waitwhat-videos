@@ -6,27 +6,6 @@
  ],
  "queue": [
   {
-   "file": "what-if-you-flew-into-the-sun.mp4",
-   "title": "Why is it so hard to fly into the Sun? ☀️🤯 #shorts",
-   "description": "Flying into the Sun takes 55 times more energy than flying to Mars. Earth races around the Sun at 30 km every second, almost entirely sideways. Point a rocket at the Sun and that speed makes it miss. Even NASA's Parker Solar Probe needed 7 flybys of Venus just to get close.\n\nFollow for a new \"Wait, WHAT?\" every day 👁️\n\n#sun #space #nasa #science #sciencefacts #mindblowing #facts #astronomy #didyouknow #waitwhat",
-   "tags": [
-    "why is it hard to go to the sun",
-    "fly into the sun",
-    "parker solar probe",
-    "sun",
-    "nasa",
-    "orbit",
-    "space",
-    "astronomy",
-    "science facts",
-    "mind blowing facts",
-    "did you know",
-    "wait what",
-    "shorts"
-   ],
-   "pinned": "So that's why we can't just \"throw our trash into the Sun\" 😅 Did you know this? 👇"
-  },
-  {
    "file": "what-if-you-landed-on-jupiter.mp4",
    "title": "What happens if you try to land on Jupiter? 🪐🤯 #shorts",
    "description": "There's nothing to land on. Jupiter is a giant ball of gas, so you'd just keep falling through the clouds. You'd weigh almost 2.5 times more than on Earth, and some winds blow over 600 km/h. In 1995, NASA dropped a probe in. It lasted less than an hour. Deeper still, hydrogen is squeezed into a liquid metal.\n\nFollow for a new \"Wait, WHAT?\" every day 👁️\n\n#jupiter #space #planets #science #sciencefacts #mindblowing #facts #astronomy #didyouknow #waitwhat",
@@ -195,6 +174,12 @@
    "file": "what-if-you-went-to-space-without-a-suit.mp4",
    "youtube": "J925rRKcJKc",
    "publish": "2026-12-23T18:00+02:00"
+  },
+  {
+   "file": "what-if-you-flew-into-the-sun.mp4",
+   "youtube": "hgnSAPZ53_g",
+   "uploaded": "2026-12-23T10:25+02:00",
+   "publish": "pending (private, awaiting approval)"
   }
  ]
 }
