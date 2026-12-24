@@ -1,0 +1,145 @@
+
+// ================= KIT: small flat props shared by the new films =================
+function planet(G, x, y, r, base, shade, opt = {}) {
+  if (opt.halo) halo(G, x, y, r * 1.16, r * 1.32);
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, base, shade, r * .14, r * .11);
+  if (opt.spots) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); const R = rng(opt.seed || 3); for (let i = 0; i < opt.spots; i++) { const a = R() * 6.28, d = R() * r * .75, rr = r * (.08 + R() * .16); el('path', { d: blob(x + Math.cos(a) * d, y + Math.sin(a) * d, rr, 7, i + (opt.seed || 3), .35), fill: opt.spotFill || shade }, S); } }
+  if (opt.bands) { const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) }); for (const [dy, h] of opt.bands) el('rect', { x: r1(x - r), y: r1(y + dy * r), width: r1(2 * r), height: r1(h * r), fill: shade }, S); }
+}
+function earth(G, x, y, r, seed = 2) {
+  shaded(G, 'circle', { cx: r1(x), cy: r1(y), r: r1(r) }, C.blue, C.blueD, r * .14, r * .11);
+  const S = g(G, { 'clip-path': clipOf('circle', { cx: r1(x), cy: r1(y), r: r1(r) }) });
+  for (const [dx, dy, rr, sd] of [[-.35, -.25, .38, seed], [.4, .3, .34, seed + 3], [.1, -.62, .2, seed + 5]]) el('path', { d: blob(x + dx * r, y + dy * r, rr * r, 8, sd, .5), fill: C.mint }, S);
+}
+function car(G, x, y, s, rot = 0, col = C.coral) {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` });
+  el('rect', { x: -60, y: -26, width: 120, height: 34, rx: 12, fill: col }, K);
+  el('path', { d: 'M-34,-26 L-22,-50 L26,-50 L40,-26 Z', fill: col }, K);
+  el('path', { d: 'M-24,-28 L-16,-44 L-2,-44 L-2,-28 Z M4,-28 L4,-44 L22,-44 L31,-28 Z', fill: C.cream }, K);
+  for (const wx of [-34, 34]) { el('circle', { cx: wx, cy: 10, r: 15, fill: C.night }, K); el('circle', { cx: wx, cy: 10, r: 6, fill: C.mist }, K); }
+  el('circle', { cx: 56, cy: -14, r: 6, fill: C.sun }, K);
+  return K;
+}
+function bigText(G, x, y, s, size, fill = C.cream, anchor = 'middle', id) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 700, fill, 'text-anchor': anchor }, { id: id || s, pass: true }); }
+function smallCaps(G, x, y, s, fill = C.sun, anchor = 'middle', size = 24) { return text(G, x, y, s, { 'font-size': size, 'font-weight': 600, fill, 'text-anchor': anchor, 'letter-spacing': 3 }, { id: s, pass: true }); }
+function arrow(G, a, b, k, col = C.sun, w = 8) {
+  if (k <= 0) return; const x = lerp(a[0], b[0], k), y = lerp(a[1], b[1], k), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  el('path', { d: `M${r1(a[0])},${r1(a[1])} L${r1(x)},${r1(y)}`, stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }, G);
+  const h = w * 3; el('path', { d: `M${r1(x + Math.cos(ang) * h * .6)},${r1(y + Math.sin(ang) * h * .6)} L${r1(x + Math.cos(ang + 2.4) * h)},${r1(y + Math.sin(ang + 2.4) * h)} L${r1(x + Math.cos(ang - 2.4) * h)},${r1(y + Math.sin(ang - 2.4) * h)} Z`, fill: col }, G);
+}
+function dots(G, a, b, k, col = C.sun, r = 5, gap = 26) { const L0 = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L0 < 1) return; const D = Math.hypot(b[0] - a[0], b[1] - a[1]) * k, n = Math.floor(D / gap); for (let i = 0; i <= n; i++) { const u = i * gap / Math.hypot(b[0] - a[0], b[1] - a[1]); el('circle', { cx: r1(lerp(a[0], b[0], u)), cy: r1(lerp(a[1], b[1], u)), r, fill: col }, G); } }
+function person(G, x, y, s, col = C.coral) {
+  const P = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('circle', { cx: 0, cy: -150, r: 26, fill: C.skin || '#F0DCC0' }, P);
+  capsule(P, 0, -110, 0, -50, 26, col); capsule(P, -10, -40, -14, 0, 11, C.night); capsule(P, 10, -40, 14, 0, 11, C.night);
+  capsule(P, -24, -105, -40, -62, 9, col); capsule(P, 24, -105, 40, -62, 9, col);
+  return P;
+}
+function cube(G, x, y, s, col = C.cream, side = C.creamD, top = '#FFFFFF') {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` });
+  el('path', { d: 'M-50,-20 L0,-45 L50,-20 L0,5 Z', fill: top }, K);
+  el('path', { d: 'M-50,-20 L0,5 L0,65 L-50,40 Z', fill: col }, K);
+  el('path', { d: 'M50,-20 L0,5 L0,65 L50,40 Z', fill: side }, K);
+  return K;
+}
+function mountain(G, x, y, w, h) { el('path', { d: `M${r1(x - w / 2)},${r1(y)} L${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} Z`, fill: C.creamD }, G); el('path', { d: `M${r1(x)},${r1(y - h)} L${r1(x + w / 2)},${r1(y)} L${r1(x + w * .18)},${r1(y)} Z`, fill: C.mist }, G); el('path', { d: `M${r1(x - w * .12)},${r1(y - h * .76)} L${r1(x)},${r1(y - h)} L${r1(x + w * .12)},${r1(y - h * .76)} L${r1(x + w * .04)},${r1(y - h * .8)} L${r1(x)},${r1(y - h * .74)} L${r1(x - w * .05)},${r1(y - h * .8)} Z`, fill: C.cream }, G); }
+function skyline(G, x, y, w, seed = 4, col = C.mist) { const R = rng(seed); let xx = x - w / 2; while (xx < x + w / 2) { const bw = 30 + R() * 40, bh = 60 + R() * 160; el('rect', { x: r1(xx), y: r1(y - bh), width: r1(bw - 6), height: r1(bh), rx: 4, fill: col }, G); xx += bw; } }
+function squeeze(G, x, y, R, k) { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, d0 = R + 120, d1 = R + 40; arrow(G, [x + Math.cos(a) * d0, y + Math.sin(a) * d0], [x + Math.cos(a) * d1, y + Math.sin(a) * d1], k, C.sun, 8); } }
+// "you": a small astronaut; P.sq < 0 stretches it tall and thin (spaghettification), P.rot spins it
+function hero(G, x, y, s, P = {}) {
+  const q = P.sq || 0, k = s / 100;
+  const A = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(P.rot || 0)}) scale(${(k * (1 + q)).toFixed(4)},${(k * (1 - q * 1.6)).toFixed(4)})` });
+  const fl = (P.flap || 0) * .6;
+  capsule(A, -34, 20, -70, 60 + fl, 15, C.cream); capsule(A, 34, 20, 70, 60 - fl, 15, C.cream);
+  capsule(A, -18, 90, -26, 150, 17, C.creamD); capsule(A, 18, 90, 26, 150, 17, C.creamD);
+  el('rect', { x: -44, y: 0, width: 88, height: 110, rx: 34, fill: C.cream }, A);
+  el('rect', { x: -22, y: 30, width: 44, height: 30, rx: 8, fill: C.coral }, A);
+  if (P.noHelmet) { el('circle', { cx: 0, cy: -38, r: 40, fill: C.skin }, A); el('path', { d: 'M-40,-52 Q0,-96 40,-52 Q20,-70 0,-66 Q-20,-70 -40,-52 Z', fill: C.coralD }, A); el('circle', { cx: -14, cy: -40, r: 5, fill: C.night }, A); el('circle', { cx: 14, cy: -40, r: 5, fill: C.night }, A); el('ellipse', { cx: 0, cy: -18, rx: 9, ry: P.mouth || 4, fill: C.night }, A); }
+  else { el('circle', { cx: 0, cy: -40, r: 52, fill: C.cream }, A);
+  el('rect', { x: -38, y: -66, width: 76, height: 46, rx: 22, fill: C.blue }, A);
+  el('rect', { x: -26, y: -60, width: 22, height: 12, rx: 6, fill: C.mist }, A); }
+}
+function speedLines(G, lt, n = 10, dir = -1) { const R = rng(4); for (let i = 0; i < n; i++) { const x = -480 + R() * 960, L = 80 + R() * 160, y = ((R() * 1000 + lt * 900 * -dir) % 1000) - 560; capsule(G, x, y, x, y + L * -dir, 3, C.mist); } }
+function bigArrow(G, x, y0, y1, w, col, label) { arrow(G, [x, y0], [x, y1], 1, col, w); if (label) smallCaps(G, x + 40, (y0 + y1) / 2, label, col, 'start', 26); }
+
+function rocket(G, x, y, s, rot = 0) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` }); el('path', { d: 'M0,-70 Q28,-40 26,30 L-26,30 Q-28,-40 0,-70 Z', fill: C.cream }, K); el('circle', { cx: 0, cy: -16, r: 11, fill: C.blue }, K); el('path', { d: 'M-26,10 L-44,40 L-26,34 Z M26,10 L44,40 L26,34 Z', fill: C.coral }, K); el('path', { d: 'M-14,30 L0,64 L14,30 Z', fill: C.sun }, K); }
+function stamp(G, x, y, txt, size = 120, col = C.sun) { text(G, x, y, txt, { 'font-size': size, 'font-weight': 800, fill: col, 'text-anchor': 'middle', stroke: C.night, 'stroke-width': 12, 'paint-order': 'stroke' }, { id: 'st' + txt, pass: true }); }
+
+// ================= MONEY KIT: flat icons for the money films =================
+function note(G, x, y, s = 1, rot = 0, label = '$100') {
+  const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` });
+  el('rect', { x: -150, y: -66, width: 300, height: 132, rx: 12, fill: C.mint }, K);
+  el('rect', { x: -138, y: -54, width: 276, height: 108, rx: 8, fill: 'none', stroke: C.mintD, 'stroke-width': 5 }, K);
+  el('circle', { cx: 0, cy: 0, r: 38, fill: C.mintD }, K); el('circle', { cx: 0, cy: 0, r: 26, fill: C.mint }, K);
+  text(K, -100, -18, label, { 'font-size': 30, 'font-weight': 800, fill: C.night, 'text-anchor': 'middle' }, { id: 'n' + label + x, pass: true });
+  text(K, 100, 42, label, { 'font-size': 30, 'font-weight': 800, fill: C.night, 'text-anchor': 'middle' }, { id: 'n2' + label + x, pass: true });
+}
+function bundle(G, x, y, s = 1) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('rect', { x: -60, y: -18, width: 120, height: 36, rx: 6, fill: C.mint }, K); el('rect', { x: -60, y: 6, width: 120, height: 12, rx: 4, fill: C.mintD }, K); el('rect', { x: -12, y: -18, width: 24, height: 36, fill: C.cream }, K); }
+function bundles(G, x, y, cols, rows, s = 1) { for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) bundle(G, x + (c - (cols - 1) / 2) * 124 * s, y - r * 34 * s, s); }
+function coin(G, x, y, r, label = '¢') { el('circle', { cx: r1(x), cy: r1(y + r * .12), r: r1(r), fill: C.sunD }, G); el('circle', { cx: r1(x), cy: r1(y), r: r1(r), fill: C.sun }, G); el('circle', { cx: r1(x), cy: r1(y), r: r1(r * .74), fill: 'none', stroke: C.sunD, 'stroke-width': r1(Math.max(2, r * .08)) }, G); if (r > 14) text(G, x, y + r * .3, label, { 'font-size': r1(r * .9), 'font-weight': 800, fill: C.sunD, 'text-anchor': 'middle' }, { id: 'c' + label + x + y, pass: true }); }
+function calendar(G, x, y, s, top, big) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('rect', { x: -110, y: -110, width: 220, height: 230, rx: 26, fill: C.cream }, K); el('rect', { x: -110, y: -110, width: 220, height: 66, rx: 26, fill: C.coral }, K); el('rect', { x: -110, y: -70, width: 220, height: 26, fill: C.coral }, K); text(K, 0, -64, top, { 'font-size': 34, 'font-weight': 800, fill: C.cream, 'text-anchor': 'middle', 'letter-spacing': 3 }, { id: 'cal' + top, pass: true }); text(K, 0, 78, big, { 'font-size': 110, 'font-weight': 800, fill: C.night, 'text-anchor': 'middle' }, { id: 'calb' + big, pass: true }); }
+function counter(G, x, y, txt, size = 96, col = C.sun) { return text(G, x, y, txt, { 'font-size': size, 'font-weight': 800, fill: col, 'text-anchor': 'middle', stroke: C.night, 'stroke-width': 12, 'paint-order': 'stroke' }, { id: 'ctr' + x + y, pass: true }); }
+function elephant(G, x, y, s = 1) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); for (const lx of [-60, -25, 30, 65]) el('rect', { x: lx - 16, y: 10, width: 32, height: 70, rx: 12, fill: C.mist }, K); el('ellipse', { cx: 0, cy: 0, rx: 100, ry: 62, fill: '#A6ABDD' }, K); el('circle', { cx: 100, cy: -28, r: 46, fill: '#A6ABDD' }, K); el('ellipse', { cx: 80, cy: -26, rx: 30, ry: 40, fill: C.mist }, K); capsule(K, 136, -10, 150, 70, 13, '#A6ABDD'); el('circle', { cx: 116, cy: -40, r: 6, fill: C.night }, K); capsule(K, -100, -10, -118, 30, 5, C.mist); }
+function bag(G, x, y, s = 1) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('path', { d: 'M-50,-130 Q0,-180 50,-130', fill: 'none', stroke: C.coralD, 'stroke-width': 18, 'stroke-linecap': 'round' }, K); el('rect', { x: -110, y: -130, width: 220, height: 260, rx: 50, fill: C.coral }, K); el('rect', { x: -70, y: -20, width: 140, height: 90, rx: 22, fill: C.coralD }, K); text(K, 0, 46, '$', { 'font-size': 70, 'font-weight': 800, fill: C.cream, 'text-anchor': 'middle' }, { id: 'bag$', pass: true }); }
+function tower(G, x, yb, w, h, col, cap) { el('rect', { x: r1(x - w / 2), y: r1(yb - h), width: r1(w), height: r1(h), rx: 6, fill: col }, G); if (cap) smallCaps(G, x, yb + 36, cap, C.cream, 'middle', 24); }
+function spire(G, x, yb, h, cap) { el('path', { d: `M${x - 50},${yb} L${x - 30},${r1(yb - h * .55)} L${x - 12},${r1(yb - h * .8)} L${x},${r1(yb - h)} L${x + 12},${r1(yb - h * .8)} L${x + 30},${r1(yb - h * .55)} L${x + 50},${yb} Z`, fill: C.mist }, G); if (cap) smallCaps(G, x, yb + 36, cap, C.cream, 'middle', 24); }
+function bread(G, x, y, s = 1) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('path', { d: 'M-150,40 L-150,-30 Q-150,-110 -60,-110 L60,-110 Q150,-110 150,-30 L150,40 Z', fill: C.sunD }, K); el('path', { d: 'M-120,-60 Q-90,-90 -60,-60 M-30,-70 Q0,-100 30,-70 M60,-60 Q90,-90 120,-60', fill: 'none', stroke: C.sun, 'stroke-width': 10, 'stroke-linecap': 'round' }, K); }
+function tag(G, x, y, txt, s = 1, rot = 8) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${rot}) scale(${s})` }); const tw = txt.length * 30 + 40; el('path', { d: `M-40,-50 L${tw},-50 L${tw},50 L-40,50 L-90,0 Z`, fill: C.cream }, K); el('circle', { cx: -50, cy: 0, r: 10, fill: C.night }, K); text(K, tw / 2 - 20, 18, txt, { 'font-size': 50, 'font-weight': 800, fill: C.coralD, 'text-anchor': 'middle' }, { id: 'tag' + txt, pass: true }); }
+function stove(G, x, y, s, lt) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('rect', { x: -170, y: -150, width: 340, height: 300, rx: 24, fill: C.n3 }, K); el('rect', { x: -120, y: -80, width: 240, height: 170, rx: 18, fill: C.night }, K); for (let i = 0; i < 5; i++) { const fx = -90 + i * 45, fh = 70 + 30 * Math.sin(lt * 8 + i * 1.7); el('path', { d: `M${fx - 26},80 Q${fx - 20},${80 - fh * .6} ${fx},${80 - fh} Q${fx + 20},${80 - fh * .6} ${fx + 26},80 Z`, fill: i % 2 ? C.sun : C.coral }, K); } capsule(K, -60, -230, -60, -150, 22, C.n3); }
+function clock(G, x, y, r, lt, spd = 1) { el('circle', { cx: x, cy: y, r, fill: C.cream }, G); el('circle', { cx: x, cy: y, r: r * .86, fill: 'none', stroke: C.creamD, 'stroke-width': 6 }, G); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; capsule(G, x + Math.cos(a) * r * .72, y + Math.sin(a) * r * .72, x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8, 3, C.night); } const a1 = lt * spd * 6.283 - Math.PI / 2, a2 = lt * spd * .52 - Math.PI / 2; capsule(G, x, y, x + Math.cos(a2) * r * .45, y + Math.sin(a2) * r * .45, 7, C.night); capsule(G, x, y, x + Math.cos(a1) * r * .68, y + Math.sin(a1) * r * .68, 4, C.coral); el('circle', { cx: x, cy: y, r: 9, fill: C.coral }, G); }
+function curve(G, x0, y0, w, h, k, col = C.sun, f = u => (Math.pow(2, u * 10) - 1) / 1023) { const pts = []; for (let i = 0; i <= 60 * k; i++) { const u = i / 60; pts.push([x0 + u * w, y0 - f(u) * h]); } if (pts.length > 1) el('polyline', { points: pts.map(p => p.map(r1).join(',')).join(' '), fill: 'none', stroke: col, 'stroke-width': 10, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, G); return pts[pts.length - 1]; }
+function axes(G, x0, y0, w, h) { el('path', { d: `M${x0},${y0 - h} L${x0},${y0} L${x0 + w},${y0}`, fill: 'none', stroke: C.mist, 'stroke-width': 5, 'stroke-linecap': 'round' }, G); }
+function stamp(G, x, y, txt, size = 120, col = C.sun) { text(G, x, y, txt, { 'font-size': size, 'font-weight': 800, fill: col, 'text-anchor': 'middle', stroke: C.night, 'stroke-width': 12, 'paint-order': 'stroke' }, { id: 'st' + txt, pass: true }); }
+
+// ================= TECH KIT: phone, satellite, skateboard, bank, pie, dial =================
+function phone(G, x, y, s = 1, screen) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('rect', { x: -110, y: -200, width: 220, height: 400, rx: 34, fill: C.night }, K); el('rect', { x: -96, y: -180, width: 192, height: 360, rx: 22, fill: C.cream }, K); el('rect', { x: -30, y: -196, width: 60, height: 10, rx: 5, fill: C.n3 }, K); if (screen) screen(K); return K; }
+function mapScreen(K, dx = 0, dy = 0) { const S = g(K, { 'clip-path': clipOf('rect', { x: -96, y: -180, width: 192, height: 360, rx: 22 }) }); el('rect', { x: -96, y: -180, width: 192, height: 360, fill: '#E8F1E4' }, S); for (const [x1, y1, x2, y2, w] of [[-120, -60, 120, -20, 16], [-40, -200, 10, 200, 14], [-120, 110, 120, 70, 12]]) el('path', { d: `M${x1 + dx},${y1 + dy} L${x2 + dx},${y2 + dy}`, stroke: '#FFFFFF', 'stroke-width': w, 'stroke-linecap': 'round' }, S); el('rect', { x: 30 + dx, y: -150 + dy, width: 50, height: 70, rx: 8, fill: C.mint, opacity: .6 }, S); return S; }
+function blueDot(G, x, y, r = 14) { el('circle', { cx: r1(x), cy: r1(y), r: r * 2.2, fill: C.blue, opacity: .25 }, G); el('circle', { cx: r1(x), cy: r1(y), r: r + 4, fill: '#FFFFFF' }, G); el('circle', { cx: r1(x), cy: r1(y), r, fill: C.blue }, G); }
+function satellite(G, x, y, s = 1, rot = 0) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) rotate(${r1(rot)}) scale(${s})` }); for (const sx of [-1, 1]) { el('rect', { x: sx > 0 ? 34 : -114, y: -22, width: 80, height: 44, rx: 4, fill: C.blue }, K); for (let i = 1; i < 4; i++) el('rect', { x: (sx > 0 ? 34 : -114) + i * 20 - 1, y: -22, width: 2, height: 44, fill: C.blueD }, K); capsule(K, sx * 26, 0, sx * 36, 0, 4, C.mist); } el('rect', { x: -26, y: -30, width: 52, height: 60, rx: 8, fill: C.creamD }, K); el('circle', { cx: 0, cy: 0, r: 13, fill: C.cream }, K); capsule(K, 0, 0, 0, -8, 2.5, C.night); capsule(K, 0, 0, 6, 3, 2.5, C.night); el('path', { d: 'M0,30 L-14,50 L14,50 Z', fill: C.mist }, K); }
+function rings(G, x, y, lt, col = C.sun, n = 3, maxR = 260, spd = .8) { for (let i = 0; i < n; i++) { const ph = ((lt * spd + i / n) % 1); el('circle', { cx: r1(x), cy: r1(y), r: r1(30 + ph * maxR), fill: 'none', stroke: col, 'stroke-width': 5, opacity: (1 - ph).toFixed(2) }, G); } }
+function skater(G, x, y, s = 1, throwK = 0, col = C.coral) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('rect', { x: -70, y: 6, width: 140, height: 16, rx: 8, fill: C.sunD }, K); for (const wx of [-46, 46]) el('circle', { cx: wx, cy: 30, r: 11, fill: C.night }, K); person(K, 0, 6, .95, col); capsule(K, 22, -95, lerp(40, 70, throwK), lerp(-60, -100, throwK), 9, col); }
+function ball(G, x, y, r = 34) { el('circle', { cx: r1(x), cy: r1(y + 4), r, fill: C.coralD }, G); el('circle', { cx: r1(x), cy: r1(y), r, fill: C.coral }, G); el('circle', { cx: r1(x - r * .35), cy: r1(y - r * .35), r: r * .22, fill: C.cream, opacity: .7 }, G); }
+function bankHouse(G, x, y, s = 1) { const K = g(G, { transform: `translate(${r1(x)},${r1(y)}) scale(${s})` }); el('path', { d: 'M-200,-110 L0,-210 L200,-110 Z', fill: C.creamD }, K); el('rect', { x: -200, y: -110, width: 400, height: 22, fill: C.cream }, K); for (let i = 0; i < 5; i++) el('rect', { x: -170 + i * 80, y: -86, width: 36, height: 170, rx: 6, fill: C.cream }, K); el('rect', { x: -220, y: 84, width: 440, height: 30, rx: 6, fill: C.creamD }, K); text(K, 0, -128, 'BANK', { 'font-size': 34, 'font-weight': 800, fill: C.night, 'text-anchor': 'middle', 'letter-spacing': 6 }, { id: 'bankw', pass: true }); }
+function pie(G, x, y, r, parts) { let a = -Math.PI / 2; for (const [f, col] of parts) { const b = a + f * 6.2832; const large = f > .5 ? 1 : 0; el('path', { d: `M${x},${y} L${r1(x + Math.cos(a) * r)},${r1(y + Math.sin(a) * r)} A${r},${r} 0 ${large} 1 ${r1(x + Math.cos(b) * r)},${r1(y + Math.sin(b) * r)} Z`, fill: col }, G); a = b; } }
+function dial(G, x, y, r, k, label) { el('path', { d: `M${x - r},${y} A${r},${r} 0 0 1 ${x + r},${y}`, fill: 'none', stroke: C.n3, 'stroke-width': 26 }, G); el('path', { d: `M${x - r},${y} A${r},${r} 0 0 1 ${r1(x - Math.cos(k * Math.PI) * r)},${r1(y - Math.sin(k * Math.PI) * r)}`, fill: 'none', stroke: C.coral, 'stroke-width': 26 }, G); capsule(G, x, y, x - Math.cos(k * Math.PI) * r * .8, y - Math.sin(k * Math.PI) * r * .8, 8, C.cream); el('circle', { cx: x, cy: y, r: 18, fill: C.cream }, G); if (label) smallCaps(G, x, y + 60, label, C.cream, 'middle', 28); }
+function screenNum(G, x, y, w, h, txt, sub) { el('rect', { x: r1(x - w / 2), y: r1(y - h / 2), width: w, height: h, rx: 24, fill: C.cream }, G); smallCaps(G, x, y - h / 2 + 50, sub || 'YOUR ACCOUNT', C.mist, 'middle', 26); text(G, x, y + 40, txt, { 'font-size': 80, 'font-weight': 800, fill: C.mintD, 'text-anchor': 'middle' }, { id: 'scr' + txt, pass: true }); }
+function crossOut(G, x, y, w) { capsule(G, x - w / 2, y - w / 2, x + w / 2, y + w / 2, 12, C.coral); capsule(G, x - w / 2, y + w / 2, x + w / 2, y - w / 2, 12, C.coral); }
+// ===== HOW DOES GPS FIND YOU? (≈31–32 operational satellites at ~20,200 km; 4 needed; clocks gain ~38 µs/day (+45 GR, −7 SR); uncorrected ≈ 10–11 km/day) =====
+function orbitSats(G, cx, cy, R, lt, n = 6) { for (let i = 0; i < n; i++) { const a = lt * .25 + i * 6.283 / n; satellite(G, cx + Math.cos(a) * R, cy + Math.sin(a) * R * .55, .38, a * 20); } }
+const FILM = { gaugeLabel: '', caps: 'kinetic', outro: true, zoom: 1.2,
+  hiWords: ['phone', 'einstein', 'satellites', 'atomic', 'clock', 'time', 'light', 'four', 'faster', 'thirty-eight', 'kilometres', 'relativity', 'blue', 'dot', 'follow'],
+  vo: VDUR, hook: { big: ['EINSTEIN', 'IS IN YOUR PHONE'], small: 'how GPS really finds you', size: 96, y: 380, hi: 0 },
+  subs: {
+    v1: ['Your phone can find you anywhere on Earth.', 'And to do it, it needs Einstein.'],
+    v2: ['About 30 GPS satellites circle the Earth,', '20,000 km up.', 'Each one carries an atomic clock.'],
+    v3: ['They keep broadcasting the exact time,', 'at the speed of light.'],
+    v4: ['Your phone measures how late each signal arrives,', 'and works out how far away', 'each satellite is.'],
+    v5: ['With four satellites,', 'there’s only one place you can be.'],
+    v6: ['But up there, clocks run faster.', 'About 38 millionths of a second,', 'every day.'],
+    v7: ['If nobody corrected that,', 'your location would drift', 'by about 10 km a day.'],
+    v8: ['So Einstein’s relativity keeps', 'your blue dot in the right place.'],
+    v9: ['Wait… what?', 'Follow for more.'],
+  },
+  stops: [
+    { voices: ['v1'], glyph: C.blue, gauge: '', bg: null,
+      draw(G, t, lt) { phone(G, 0, 110, 1.2, K => { mapScreen(K); blueDot(K, 0, 0, 16); }); } },
+    { voices: ['v2'], glyph: C.blue, gauge: '', bg: null, block: { tag: 'GPS SATELLITES', big: '≈30', unit: '20,000 km up' },
+      draw(G, t, lt) { el('ellipse', { cx: 0, cy: 40, rx: 400, ry: 220, fill: 'none', stroke: C.n3, 'stroke-width': 4, 'stroke-dasharray': '6 12' }, G); earth(G, 0, 40, 150, 4); orbitSats(G, 0, 40, 400, lt); } },
+    { voices: ['v3'], glyph: C.sun, gauge: '', bg: null, block: { tag: 'EACH SATELLITE SENDS', big: 'the time', unit: '' },
+      draw(G, t, lt) { rings(G, 0, -60, lt, C.sun, 4, 380); satellite(G, 0, -60, 1.3, 0); clock(G, 0, 200, 80, lt, 2); } },
+    { voices: ['v4'], glyph: C.mint, gauge: '', bg: null, block: { tag: 'LATE SIGNAL =', big: 'distance', unit: '' },
+      draw(G, t, lt) { satellite(G, -300, -200, .6, 10); satellite(G, 300, -160, .6, -10); phone(G, 0, 200, .6, K => { mapScreen(K); blueDot(K, 0, 0, 14); }); const k = (lt * .6) % 1; for (const [sx, sy] of [[-300, -200], [300, -160]]) { dots(G, [sx, sy + 40], [0, 120], 1, C.mist, 4, 24); el('circle', { cx: r1(lerp(sx, 0, k)), cy: r1(lerp(sy + 40, 120, k)), r: 12, fill: C.sun }, G); } } },
+    { voices: ['v5'], glyph: C.mint, gauge: '', bg: null, block: { tag: 'FOUR SATELLITES', big: '1', unit: 'possible spot' },
+      draw(G, t, lt) { const k = eo(seg(lt, .3, 2.2)); for (const [x, y, r, c] of [[-170, -60, 230, C.blue], [180, -40, 250, C.coral], [0, 230, 190, C.mint]]) el('circle', { cx: x, cy: y, r: r1(r * k), fill: 'none', stroke: c, 'stroke-width': 7 }, G); if (k > .98) blueDot(G, 22, 50, 18); } },
+    { voices: ['v6'], glyph: C.coral, gauge: '', bg: null, block: { tag: 'CLOCKS IN ORBIT RUN FAST', big: '+38', unit: 'µs per day' },
+      draw(G, t, lt) { clock(G, -200, 40, 140, lt, 1.6); clock(G, 200, 40, 140, lt, 1); smallCaps(G, -200, 240, 'IN ORBIT', C.coral, 'middle', 30); smallCaps(G, 200, 240, 'ON EARTH', C.mist, 'middle', 30); satellite(G, -200, -200, .5, 0); } },
+    { voices: ['v7'], glyph: C.coral, gauge: '', bg: null, block: { tag: 'WITHOUT A FIX', big: '10 km', unit: 'off per day' },
+      draw(G, t, lt) { const k = eo(seg(lt, .3, 4)); phone(G, 0, 80, 1.2, K => { mapScreen(K, -140 * k, 90 * k); blueDot(K, 0, 0, 16); el('circle', { cx: r1(-140 * k), cy: r1(90 * k), r: 14, fill: 'none', stroke: C.coral, 'stroke-width': 5 }, K); }); } },
+    { voices: ['v8'], glyph: C.blue, gauge: '', bg: null, block: { tag: 'THANKS TO RELATIVITY', big: 'right', unit: 'on the dot' },
+      draw(G, t, lt) { phone(G, 0, 80, 1.2, K => { mapScreen(K); blueDot(K, 0, 0, 16); }); stamp(G, 200, -140, '✓', 120, C.mint); } },
+    { voices: ['v9'], extra: 1.6, glyph: C.sun, gauge: '', bg: null, draw(G, t, lt) {} },
+  ],
+  events(E) { for (let i = 1; i < 9; i++) E.push({ t: TL.st[i].a + .4, type: 'zip', d: 1.2 }); E.push({ t: .05, type: 'pop' }, { t: TL.st[4].a + 2.2, type: 'lock' }, { t: TL.st[8].a + .3, type: 'pop' }); for (let i = 0; i < 6; i++) E.push({ t: TL.st[2].a + .4 + i * .5, type: 'tick' }); },
+};
+startStops();
+</script></body></html>
