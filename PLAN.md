@@ -7,7 +7,7 @@ Daily
 - New Shorts: 30–40 s, hook card, astronaut "What if you…", space first, money second.
 
 Weekly
-- Sun 27.12: long video #1 "14 Mind-Blowing Space Facts" (11:54, chapters) — long-form = watch hours.
+- Fri 25.12: long video #1 "14 Mind-Blowing Space Facts" (11:54) — user uploads it manually (videos/14-mind-blowing-space-facts.mp4, 49 MB). Do NOT upload it via Windsor.
 - Sun 03.01: long video #2 (money + Earth compilation).
 - Each run: 7-day stats → keep what has the highest average view % and subscribers.
 
