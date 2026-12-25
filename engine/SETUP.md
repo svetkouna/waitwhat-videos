@@ -18,3 +18,6 @@
 6. Upload: copy mp4 to videos/, push, then Windsor youtube upload_video with
    video_url https://raw.githubusercontent.com/svetkouna/waitwhat-videos/main/videos/<file>.mp4, privacy private,
    made_for_kids false. Never make public / schedule without the user's explicit yes.
+
+## IMPORTANT: final file
+The final video WITH SOUND is <project>/<name>.mp4 (made by master.sh). <project>/out/video.mp4 is the silent picture only: never upload it. Before uploading, check: ffprobe -select_streams a shows an audio stream.
