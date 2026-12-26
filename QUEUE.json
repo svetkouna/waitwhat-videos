@@ -6,26 +6,6 @@
  ],
  "queue": [
   {
-   "file": "the-doubling-penny.mp4",
-   "title": "$1 million today, or a penny that doubles every day? 🪙🤯 #shorts",
-   "description": "A penny doubled every day: day 10, just $5.12. Day 20, about $5,243. Day 30, over $5.3 million. That's compounding, and half of it arrives on the very last day. The same maths works on savings, and on debt.\n\nFollow for a new \"Wait, WHAT?\" every day 👁️\n\n#money #compoundinterest #finance #math #mindblowing #facts #didyouknow #moneyfacts #waitwhat",
-   "tags": [
-    "penny doubled every day",
-    "1 million or a penny",
-    "compound interest",
-    "compounding",
-    "exponential growth",
-    "money facts",
-    "finance",
-    "math",
-    "mind blowing facts",
-    "did you know",
-    "wait what",
-    "shorts"
-   ],
-   "pinned": "Be honest: would you have picked the $1 million? 💵 or 🪙 👇"
-  },
-  {
    "file": "what-if-you-jumped-on-the-moon.mp4",
    "title": "How high could you jump on the Moon? 🌙🤯 #shorts",
    "description": "The Moon's gravity is only about one sixth of Earth's. A half-metre jump here becomes about 3 metres there, and you'd hang in the air for almost 4 seconds. Even in daylight the sky is black, because there's no air to scatter the sunlight. And your footprints could last for millions of years.\n\nFollow for a new \"Wait, WHAT?\" every day 👁️\n\n#moon #space #science #sciencefacts #mindblowing #facts #astronomy #nasa #didyouknow #waitwhat",
@@ -222,6 +202,12 @@
    "file": "how-do-rockets-move-in-space.mp4",
    "youtube": "(user uploads manually 25.12 ~23:15)",
    "uploaded": "2026-12-25"
+  },
+  {
+   "file": "the-doubling-penny.mp4",
+   "youtube": "kHuP5215AfI",
+   "uploaded": "2026-12-26T10:22+02:00",
+   "publish": "awaiting user approval (asked 23:00 26.12)"
   }
  ]
 }
