@@ -1,0 +1,143 @@
+// ===== 3D LONG TAKE: "He survived two atomic bombs" (Tsutomu Yamaguchi; see FACTS.md). One continuous camera, no cuts. =====
+const FILM = { gaugeLabel: '', caps: 'kinetic', outro: true, clear: true,
+  hiWords: ['two', 'atomic', 'bombs', 'three', 'days', 'hiroshima', 'nagasaki', 'white', 'again', '93', 'both', 'follow'],
+  vo: VDUR,
+  subs: {
+    v1: ['This man survived two atomic bombs.', 'Three days apart.'],
+    v2: ['August, 1945.', 'Engineer Tsutomu Yamaguchi', 'was on a work trip in Hiroshima', 'when the first bomb fell.', 'He was burned, but alive.'],
+    v3: ['So he went home,', 'to Nagasaki.'],
+    v4: ['Three days later,', 'he was telling his boss what he’d seen,', 'when the room flashed white.'],
+    v5: ['The second bomb.', 'And he survived again.'],
+    v6: ['He lived to 93:', 'the only person Japan officially recognised', 'as surviving both.'],
+    v7: ['Wait… what?', 'Follow for more.'],
+  },
+  stops: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].map((v, i) => ({ voices: [v], extra: i === 6 ? 1.6 : 0, glyph: '#fff', gauge: '', bg: null, draw() {} })),
+  ui(UI, t) {
+    const S = TL.st, fl = (t0) => { const k = t - t0; return k < 0 ? 0 : k < .12 ? k / .12 : Math.max(0, 1 - (k - .12) / 1.6); };
+    const w = Math.max(fl(S[1].a + 6.2), fl(S[3].a + 4.3));
+    if (w > 0) el('rect', { x: 0, y: 0, width: 1080, height: 1920, fill: '#FFF8EC', opacity: w.toFixed(3) }, UI);
+    const d = eo(seg(t, S[6].a - .4, S[6].a + .6)); if (d > 0) el('rect', { x: 0, y: 0, width: 1080, height: 1920, fill: '#141833', opacity: (d * .92).toFixed(3) }, UI);
+    const v = el('defs', {}, UI); // soft vignette
+  },
+  events(E) { const S = TL.st; E.push({ t: S[1].a + 6.2, type: 'thunder' }, { t: S[3].a + 4.3, type: 'thunder' }, { t: S[2].a - .4, type: 'wind', d: 4 }); },
+};
+let THREE, R3, SC, CAM3, W3 = {};
+FILM.ready = import('/node_modules/three/build/three.module.js').then(m => { THREE = m; build3D(); });
+const HP = [-42, 0, -26], NP = [150, 0, -48], Y0 = [0, 0, 0], OFF = [130, 0, 0];
+function mat(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: .85 }, o)); }
+function box(w, h, d, c, x, y, z, par) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'object' ? c : mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (par || SC).add(m); return m; }
+function person(shirt, pants, hat) {
+  const P = new THREE.Group(), B = {};
+  B.legL = new THREE.Group(); B.legR = new THREE.Group(); B.legL.position.set(-.13, .9, 0); B.legR.position.set(.13, .9, 0);
+  box(.2, .9, .22, pants, 0, -.45, 0, B.legL); box(.2, .9, .22, pants, 0, -.45, 0, B.legR); box(.22, .1, .34, '#2A2520', 0, -.92, .05, B.legL); box(.22, .1, .34, '#2A2520', 0, -.92, .05, B.legR);
+  P.add(B.legL, B.legR);
+  B.torso = new THREE.Group(); B.torso.position.y = .9; P.add(B.torso);
+  box(.56, .75, .3, shirt, 0, .38, 0, B.torso);
+  B.armL = new THREE.Group(); B.armR = new THREE.Group(); B.armL.position.set(-.36, .7, 0); B.armR.position.set(.36, .7, 0); B.torso.add(B.armL, B.armR);
+  box(.16, .68, .18, shirt, 0, -.32, 0, B.armL); box(.16, .68, .18, shirt, 0, -.32, 0, B.armR); box(.13, .13, .13, '#E2B48A', 0, -.7, 0, B.armL); box(.13, .13, .13, '#E2B48A', 0, -.7, 0, B.armR);
+  B.head = new THREE.Group(); B.head.position.y = .9; B.torso.add(B.head);
+  const hd = new THREE.Mesh(new THREE.IcosahedronGeometry(.2, 1), mat('#E2B48A')); hd.position.y = .14; hd.castShadow = true; B.head.add(hd);
+  box(.05, .05, .02, '#1A1A1A', -.07, .16, .19, B.head); box(.05, .05, .02, '#1A1A1A', .07, .16, .19, B.head); box(.3, .05, .2, '#20202A', 0, .3, .02, B.head);
+  if (hat) { box(.44, .04, .46, hat, 0, .32, .04, B.head); box(.3, .14, .3, hat, 0, .4, 0, B.head); }
+  B.band = new THREE.Group(); B.band.visible = false; B.head.add(B.band); box(.44, .1, .44, '#FFFFFF', 0, .2, 0, B.band); box(.2, .5, .22, '#FFFFFF', 0, -.25, 0, B.armL).visible = false;
+  B.armBand = B.armL.children[B.armL.children.length - 1];
+  P.userData = B; SC.add(P); return P;
+}
+function pose(P, walk, ph, fall = 0, sit = 0) { const B = P.userData, s = Math.sin(ph) * .6 * walk; B.legL.rotation.x = s; B.legR.rotation.x = -s; B.armL.rotation.x = -s * .8; B.armR.rotation.x = s * .8; B.torso.rotation.x = 0; P.rotation.x = -fall * 1.45; P.position.y = fall * .25; }
+function roof(w, d, c, x, y, z) { const g = new THREE.ConeGeometry(Math.max(w, d) * .78, .9, 4); const m = new THREE.Mesh(g, mat(c)); m.rotation.y = Math.PI / 4; m.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); m.position.set(x, y + .45, z); m.castShadow = true; SC.add(m); return m; }
+function house(x, z, s, wall, rf) { const G = new THREE.Group(); G.position.set(x, 0, z); SC.add(G); const w = 2.2 * s, h = 1.6 * s, d = 2 * s; box(w, h, d, wall, 0, h / 2, 0, G); const r = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .8, 1.1 * s, 4), mat(rf)); r.rotation.y = Math.PI / 4; r.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); r.position.y = h + .55 * s; r.castShadow = true; G.add(r); return G; }
+function tree(x, z, s) { const G = new THREE.Group(); G.position.set(x, 0, z); SC.add(G); box(.2 * s, 1 * s, .2 * s, '#6B4A2E', 0, .5 * s, 0, G); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.8 * s, 0), mat('#4E7A3A')); c.position.y = 1.4 * s; c.castShadow = true; G.add(c); return G; }
+function cloudObj(pos) { const G = new THREE.Group(); G.position.set(...pos); SC.add(G); const parts = []; const sm = mat('#E8D9C4', { emissive: '#FF7A2E', emissiveIntensity: .6 }), st = mat('#8E8173', { emissive: '#FF6A1E', emissiveIntensity: .4 });
+  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), st); m.userData = { y: i / 11, r: .9 + Math.random() * .5, a: Math.random() * 6.28 }; G.add(m); parts.push(m); }
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), sm); m.userData = { cap: 1, a: i / 16 * 6.28, r: 2 + (i % 2) }; G.add(m); parts.push(m); }
+  G.userData = { parts, sm, st }; G.visible = false; return G; }
+function cloudAt(G, k) { if (k <= 0) { G.visible = false; return; } G.visible = true; const H = 30 * eo(Math.min(1, k)), sp = 1.4 + 4 * eo(Math.min(1, k)); G.userData.sm.emissiveIntensity = Math.max(.08, 1.2 - k * 1.1); G.userData.st.emissiveIntensity = Math.max(0, .8 - k * .9); G.userData.sm.color.set(k < .3 ? '#F6C27E' : '#D8CCBD');
+  for (const m of G.userData.parts) { const u = m.userData; if (u.cap) { const r = u.r * sp; m.position.set(Math.cos(u.a + k) * r, H + Math.sin(u.a * 3) * .6, Math.sin(u.a + k) * r); m.scale.setScalar(1.25 * sp); } else { m.position.set(Math.cos(u.a) * .4, u.y * H, Math.sin(u.a) * .4); m.scale.setScalar(u.r * (1 + k * .6)); } } }
+function build3D() {
+  const cv = document.getElementById('c');
+  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R3.setPixelRatio(1); R3.setSize(1080, 1920, false);
+  R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap; R3.toneMapping = THREE.ACESFilmicToneMapping; R3.outputColorSpace = THREE.SRGBColorSpace;
+  SC = new THREE.Scene(); SC.background = new THREE.Color('#BFD3E0'); SC.fog = new THREE.Fog('#CBD8DF', 90, 420);
+  CAM3 = new THREE.PerspectiveCamera(40, 1080 / 1920, .1, 600);
+  SC.add(new THREE.HemisphereLight('#FFF3E0', '#6E7F5A', 1.3));
+  const sun = new THREE.DirectionalLight('#FFE2B8', 2.4); sun.position.set(40, 60, 30); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -40; sc.right = 40; sc.top = 40; sc.bottom = -40; sc.far = 200; SC.add(sun, sun.target); W3.sun = sun;
+  W3.flash = new THREE.PointLight('#FFF1D0', 0, 400, 1.2); SC.add(W3.flash);
+  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(700, 400), mat('#9DAA78')); gnd.rotation.x = -Math.PI / 2; gnd.receiveShadow = true; SC.add(gnd);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(700, 200), mat('#5E86A0', { roughness: .4 })); sea.rotation.x = -Math.PI / 2; sea.position.set(60, .02, 130); SC.add(sea);
+  // roads
+  box(70, .04, 2.4, '#B9A988', -20, .02, 2.5); box(2.4, .04, 50, '#B9A988', -20, .02, -15);
+  // Hiroshima houses
+  W3.hb = []; const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(); W3.rnd = rnd;
+  for (let i = 0; i < 160; i++) { const x = -75 + rnd() * 70, z = -55 + rnd() * 52; if (Math.abs(z - 2.5) < 2.5 || Math.abs(x + 20) < 2.2) continue; if (Math.hypot(x - Y0[0], z - Y0[2]) < 4) continue; const h = house(x, z, .7 + rnd() * .6, ['#D8C9AE', '#C9B79A', '#E6DCC8'][i % 3], ['#4A4F5A', '#5B4A3E', '#3E4652'][i % 3]); h.rotation.y = (rnd() - .5) * .3; h.userData = { x, z, d: Math.hypot(x - HP[0], z - HP[2]), r0: h.rotation.y }; W3.hb.push(h); }
+  box(4, 5, 4, '#C8B48E', HP[0], 2.5, HP[2]); const dome = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 4, 0, 6.3, 0, 1.6), mat('#6F8A7A')); dome.position.set(HP[0], 5, HP[2]); SC.add(dome);
+  for (let i = 0; i < 60; i++) { const x = -70 + rnd() * 260, z = 12 + rnd() * 30; if (Math.abs(z - 6) < 3) continue; tree(x, z, .8 + rnd() * .6); }
+  for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(14 + rnd() * 10, 12 + rnd() * 14, 6), mat('#7E8F62')); m.position.set(-90 + i * 18, 5, -90 - rnd() * 20); SC.add(m); }
+  // railway
+  box(200, .08, 1.6, '#7A6B58', 60, .04, 6); for (let x = -38; x < 162; x += 1.2) box(.25, .06, 1.9, '#5A4632', x, .09, 6);
+  W3.train = new THREE.Group(); SC.add(W3.train); for (let i = 0; i < 3; i++) { box(5.6, 2.1, 2, i ? '#6B3A2E' : '#2E2E33', -i * 6, 1.35, 0, W3.train); box(5.7, .2, 2.1, '#222', -i * 6, 2.45, 0, W3.train); for (let j = 0; j < 4; j++) box(.8, .6, .05, '#F3E2B0', -i * 6 - 2 + j * 1.3, 1.7, 1.02, W3.train); }
+  box(.9, 1.2, .9, '#222', 1.8, 2.8, 0, W3.train); W3.train.position.set(-140, 0, 6);
+  // Nagasaki: houses + office cutaway
+  for (let i = 0; i < 90; i++) { const x = 110 + rnd() * 70, z = -60 + rnd() * 54; if (Math.abs(x - OFF[0]) < 7 && Math.abs(z - OFF[2]) < 7) continue; const h = house(x, z, .7 + rnd() * .5, ['#D8C9AE', '#C9B79A', '#E6DCC8'][i % 3], ['#4A4F5A', '#5B4A3E', '#3E4652'][i % 3]); h.userData = { x, z, d: Math.hypot(x - NP[0], z - NP[2]), r0: 0 }; W3.hb.push(h); }
+  const O = new THREE.Group(); O.position.set(...OFF); SC.add(O); W3.office = O;
+  box(7, .2, 6, '#8A6E50', 0, .1, 0, O); box(7, 4, .25, '#E9E0CC', 0, 2, -3, O); box(.25, 4, 6, '#E9E0CC', -3.5, 2, 0, O); box(.25, 4, 6, '#E9E0CC', 3.5, 2, 0, O); box(7.4, .3, 6.4, '#5B4A3E', 0, 4.1, 0, O);
+  W3.win = box(2.6, 1.6, .05, new THREE.MeshStandardMaterial({ color: '#BFD8E6', emissive: '#FFFFFF', emissiveIntensity: .2 }), .6, 2.3, -2.86, O);
+  box(3, .12, 1.4, '#6B4E3A', 0, 1.05, -.4, O); box(.12, 1, .12, '#4A3626', -1.3, .55, -1, O); box(.12, 1, .12, '#4A3626', 1.3, .55, -1, O); box(.12, 1, .12, '#4A3626', -1.3, .55, .2, O); box(.12, 1, .12, '#4A3626', 1.3, .55, .2, O);
+  box(.5, .05, .7, '#F4EFE2', -.4, 1.14, -.4, O); box(.4, .5, .4, '#2E2E33', 1, 1.36, -.7, O);
+  W3.yam = person('#E8E4D8', '#2F3442', '#3C3A30'); W3.boss = person('#3A3F4E', '#2A2D38', null); W3.boss.position.set(OFF[0] + 1.05, 0, OFF[2] + .5); W3.boss.rotation.y = -Math.PI / 2 - .3;
+  W3.plane = new THREE.Group(); SC.add(W3.plane); box(4, .4, .5, '#9AA0A6', 0, 0, 0, W3.plane); box(.6, .1, 6, '#9AA0A6', .3, 0, 0, W3.plane); box(.4, .8, .1, '#9AA0A6', -1.8, .4, 0, W3.plane);
+  W3.c1 = cloudObj(HP); W3.c2 = cloudObj(NP);
+  W3.ring = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: '#FFF4D8', transparent: true, opacity: .8, side: THREE.DoubleSide })); W3.ring.rotation.x = -Math.PI / 2; W3.ring.position.y = .3; SC.add(W3.ring);
+  W3.KEYS = camKeys();
+}
+const V3 = (a) => new THREE.Vector3(...a);
+function camKeys() { const S = TL.st, A = S[1].a, B = S[2].a, C = S[3].a, D = S[4].a, E = S[5].a, F = S[6].a;
+  return [
+    [0, [3.2, 2.1, 8.2], [.6, 1.3, 2.5]],
+    [A, [2.4, 2.6, 8.8], [-1, 1.4, 2]],
+    [A + 5.6, [6, 5, 13], [-28, 9, -20]],
+    [A + 9.2, [4, 2.6, 11.5], [-3, 3, -1]],
+    [B, [12, 6, 20], [4, 1.5, 6]],
+    [lerp(B, C - .3, .3), [6 + 118 * eio(.3) - 4, 6, 20], [6 + 118 * eio(.3) + 2, 1.5, 6]],
+    [lerp(B, C - .3, .65), [6 + 118 * eio(.65) - 4, 6, 20], [6 + 118 * eio(.65) + 2, 1.5, 6]],
+    [C - .4, [116, 5, 17], [124, 1.6, 4]],
+    [C + 1.2, [OFF[0], 3, 10.5], [OFF[0], 1.6, -1]],
+    [C + 4.2, [OFF[0], 2.5, 8], [OFF[0], 1.6, -1.5]],
+    [D + .6, [OFF[0], 3, 9.5], [OFF[0] + .5, 2, -4]],
+    [D + 3, [OFF[0] + 3, 9, 26], [OFF[0] + 12, 9, -30]],
+    [E + 3.5, [205, 30, -60], [60, 16, -40]],
+    [F + 2.5, [225, 44, -64], [-42, 14, -26]],
+  ]; }
+function hermite(K, t, idx) { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const k0 = K[Math.max(0, i - 1)], k1 = K[i], k2 = K[i + 1], k3 = K[Math.min(K.length - 1, i + 2)]; const u = Math.max(0, Math.min(1, (t - k1[0]) / (k2[0] - k1[0]))), dt = k2[0] - k1[0];
+  const out = []; for (let c = 0; c < 3; c++) { const p1 = k1[idx][c], p2 = k2[idx][c]; const m1 = i === 0 ? 0 : (p2 - k0[idx][c]) / (k2[0] - k0[0]) * dt * .8; const m2 = i + 2 >= K.length ? 0 : (k3[idx][c] - p1) / (k3[0] - k1[0]) * dt * .8; const u2 = u * u, u3 = u2 * u; out.push((2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2); } return out; }
+function render3D(t) { const S = TL.st, A = S[1].a, B = S[2].a, C = S[3].a, D = S[4].a, E = S[5].a, F = S[6].a, b1 = A + 6.2, b2 = C + 4.3;
+  // camera
+  const p = hermite(W3.KEYS, t, 1), q = hermite(W3.KEYS, t, 2); CAM3.position.set(...p); CAM3.lookAt(...q); W3.sun.position.set(p[0] + 30, 60, p[2] + 20); W3.sun.target.position.set(p[0] - 5, 0, p[2] - 15);
+  // plane over Hiroshima
+  const pk = seg(t, A - 1, b1 + .2); W3.plane.visible = pk > 0 && pk < 1; W3.plane.position.set(lerp(-90, 10, pk), 30, lerp(-40, -14, pk)); W3.plane.rotation.y = -.25;
+  // bombs: flash light + ring + houses
+  const fl = (t0) => { const k = t - t0; return k < 0 ? 0 : Math.max(0, 1 - k / 2.5); };
+  const f1 = fl(b1), f2 = fl(b2); W3.flash.intensity = 4000 * (f1 + f2); W3.flash.position.set(...(f2 > 0 ? [NP[0], 12, NP[2]] : [HP[0], 12, HP[2]]));
+  const rk1 = t - b1, rk2 = t - b2; const ringR = (k) => k < 0 ? 0 : 25 * k; const act = rk2 > 0 ? rk2 : rk1; const ctr = rk2 > 0 ? NP : HP;
+  W3.ring.visible = act > 0 && act < 3.5; W3.ring.position.set(ctr[0], .3, ctr[2]); W3.ring.scale.setScalar(Math.max(.01, ringR(act))); W3.ring.material.opacity = Math.max(0, .8 - act * .22);
+  for (const h of W3.hb) { const u = h.userData, nag = u.x > 90, k = nag ? rk2 : rk1; const hit = k > 0 ? Math.max(0, Math.min(1, (25 * k - u.d) / 3)) : 0; const dx = u.x - (nag ? NP[0] : HP[0]), dz = u.z - (nag ? NP[2] : HP[2]), L = Math.hypot(dx, dz) || 1; const sev = Math.max(0, 1 - u.d / 70); h.rotation.z = -dx / L * hit * sev * .9; h.rotation.x = dz / L * hit * sev * .9; h.position.y = -hit * sev * .8; }
+  cloudAt(W3.c1, seg(t, b1 + .1, b1 + 9)); cloudAt(W3.c2, seg(t, b2 + .1, b2 + 9));
+  // window glow
+  W3.win.material.emissiveIntensity = .2 + 8 * f2;
+  // Yamaguchi
+  const Y = W3.yam, Bd = Y.userData; let walk = 0, fall = 0;
+  if (t < b1) { const k = seg(t, .2, b1); Y.position.set(lerp(1.2, -1.2, k), 0, 2.5); Y.rotation.y = -Math.PI / 2 + .3; walk = 1; if (t > A + 4) { Y.rotation.y = -2.4; walk = 0; } }
+  else if (t < B - .6) { Y.position.set(-1.2, 0, 2.5); Y.rotation.y = -2.4; const k = t - b1; fall = k < .3 ? k / .3 : k < 2.4 ? 1 : Math.max(0, 1 - (k - 2.4) / 1); Bd.band.visible = k > 2.4; Bd.armBand.visible = k > 2.4; }
+  else if (t < B + .2) { const k = seg(t, B - .6, B + .2); Y.position.set(lerp(-1.2, 4, k), 0, lerp(2.5, 7.6, k)); Y.rotation.y = .9; walk = 1; }
+  else { Y.position.set(OFF[0] - 1.05, 0, OFF[2] + .5); Y.rotation.y = Math.PI / 2 + .3; Bd.band.visible = true; Bd.armBand.visible = true; Bd.armR.rotation.z = .4 + .25 * Math.sin(t * 5); const k = t - b2; fall = k < 0 ? 0 : k < .25 ? k / .25 : k < 2.3 ? 1 : Math.max(0, 1 - (k - 2.3) / 1); }
+  Y.visible = !(t > B + .2 && t < C + .2);
+  pose(Y, walk, t * 7, fall); if (t > C) Bd.armR.rotation.x = -.6 - .3 * Math.sin(t * 4) * (1 - fall);
+  pose(W3.boss, 0, 0, Math.min(1, Math.max(0, (t - b2) / .25)) * (t < b2 + 2.6 ? 1 : Math.max(0, 1 - (t - b2 - 2.6))));
+  // train
+  const ta = seg(t, B - 3, B - .7), tk = seg(t, B - .1, C - .3); W3.train.position.x = t < B - .1 ? lerp(-90, 6, eo(ta)) : 6 + (124 - 6) * eio(tk);
+  // light warms toward sunset in the end
+  const ev = seg(t, E, F + 2); SC.fog.far = lerp(420, 1400, seg(t, D + 2, E + 2)); SC.fog.near = lerp(90, 300, seg(t, D + 2, E + 2)); SC.background.lerpColors(new THREE.Color('#BFD3E0'), new THREE.Color('#E7B98F'), ev); W3.sun.color.lerpColors(new THREE.Color('#FFE2B8'), new THREE.Color('#FFB27A'), ev);
+  R3.render(SC, CAM3);
+}
+startStops();
+window.render = t => { const tt = Math.min(t, TL.DUR - 1e-6); if (R3) render3D(tt); drawStops(tt); };
+</script></body></html>

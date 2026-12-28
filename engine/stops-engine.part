@@ -113,8 +113,7 @@ function drawStops(t) {
   uid = 0; defs = el('defs');
   const cm = camStops(t);
   CAM.L = cm.cy / SPAN * .7 + (1 - cm.s) * .8;
-  el('rect', { x: 0, y: 0, width: W, height: H, fill: C.night });
-  const BG = g(svg); stars(BG, t);
+  if (!FILM.clear) { el('rect', { x: 0, y: 0, width: W, height: H, fill: C.night }); const BG = g(svg); stars(BG, t); }
   const WG = g(svg, { transform: `translate(540,890) scale(${(cm.s * .86 * (FILM.zoom || 1)).toFixed(5)}) translate(0,${r1(-cm.cy)})` });
   FILM.stops.forEach((s, i) => {
     if (Math.abs(cm.cy - i * SPAN) > SPAN * (cm.s < .8 ? 1.6 : .9)) return;
@@ -152,6 +151,6 @@ function startStops() {
   window.render = t => drawStops(Math.min(t, TL.DUR - 1e-6));
   window.EV = stopsEvents();
   window.TEXTS = t => { TXT = []; drawStops(t); const out = TXT.filter(e => e.el.isConnected && e.el.textContent.trim()).map(e => { const r = e.el.getBoundingClientRect(); return { id: e.id, text: e.el.textContent, x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, pass: e.pass }; }); TXT = null; return out; };
-  document.fonts.load('600 30px Jost').then(() => document.fonts.ready).then(() => { drawStops(0); window.READY = true; });
+  document.fonts.load('600 30px Jost').then(() => document.fonts.ready).then(() => FILM.ready || 1).then(() => { window.render(0); window.READY = true; });
 }
 const CUES = [];
