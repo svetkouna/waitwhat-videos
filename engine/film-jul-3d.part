@@ -1,0 +1,141 @@
+// ===== 3D LONG TAKE: "She fell 3 km and survived" (Juliane Koepcke, LANSA 508, 24 Dec 1971; see FACTS.md). One continuous camera, no cuts. =====
+const FILM = { gaugeLabel: '', caps: 'kinetic', outro: true, clear: true,
+  hiWords: ['three', 'kilometres', 'seat', 'survived', 'lightning', 'amazon', 'seventeen', 'ninety-two', 'only', 'water', 'rivers', 'people', 'eleven', 'days', 'hut', 'follow'],
+  vo: VDUR,
+  subs: {
+    v1: ['This girl fell 3 km from the sky,', 'still strapped to her seat,', 'and survived.'],
+    v2: ['Christmas Eve, 1971.', 'Lightning struck her plane over the Amazon,', 'and it broke apart in the air.'],
+    v3: ['Juliane Koepcke, 17,', 'woke up in the jungle', 'with a broken collarbone.', 'Of 92 people on board,', 'she was the only survivor.'],
+    v4: ['Her father, a biologist,', 'had taught her one rule:', 'follow the water.', 'Streams lead to rivers,', 'and rivers lead to people.'],
+    v5: ['So she walked, waded and swam,', 'for eleven days.'],
+    v6: ['Until she found a hut,', 'and loggers who took her to safety.'],
+    v7: ['Wait… what?', 'Follow for more.'],
+  },
+  stops: ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].map((v, i) => ({ voices: [v], extra: i === 6 ? 1.6 : 0, glyph: '#fff', gauge: '', bg: null, draw() {} })),
+  ui(UI, t) {
+    const S = TL.st, L = S[1].a + 3.1; const fl = (t0, a) => { const k = t - t0; return k < 0 ? 0 : k < .08 ? a * k / .08 : Math.max(0, a * (1 - (k - .08) / .9)); };
+    let w = fl(L, .85) + fl(.9, .25) + fl(3.4, .3) + fl(S[1].a + .8, .2);
+    if (w > 0) el('rect', { x: 0, y: 0, width: 1080, height: 1920, fill: '#F4F6FF', opacity: Math.min(1, w).toFixed(3) }, UI);
+    const d = eo(seg(t, S[6].a - .4, S[6].a + .6)); if (d > 0) el('rect', { x: 0, y: 0, width: 1080, height: 1920, fill: '#141833', opacity: (d * .92).toFixed(3) }, UI);
+  },
+  events(E) { const S = TL.st; E.push({ t: S[1].a + 3.1, type: 'thunder' }, { t: .9, type: 'thunder' }, { t: 3.4, type: 'thunder' }, { t: S[1].a + 3.6, type: 'wind', d: 5 }); },
+};
+let THREE, R3, SC, CAM3, W3 = {};
+FILM.ready = import('/node_modules/three/build/three.module.js').then(m => { THREE = m; build3D(); });
+function mat(c, o = {}) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, flatShading: true, roughness: .85 }, o)); }
+function box(w, h, d, c, x, y, z, par) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof c === 'object' ? c : mat(c)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (par || SC).add(m); return m; }
+function person(shirt, pants, hat) {
+  const P = new THREE.Group(), B = {};
+  B.legL = new THREE.Group(); B.legR = new THREE.Group(); B.legL.position.set(-.13, .9, 0); B.legR.position.set(.13, .9, 0);
+  box(.2, .9, .22, pants, 0, -.45, 0, B.legL); box(.2, .9, .22, pants, 0, -.45, 0, B.legR); box(.22, .1, .34, '#2A2520', 0, -.92, .05, B.legL); box(.22, .1, .34, '#2A2520', 0, -.92, .05, B.legR);
+  P.add(B.legL, B.legR);
+  B.torso = new THREE.Group(); B.torso.position.y = .9; P.add(B.torso);
+  box(.56, .75, .3, shirt, 0, .38, 0, B.torso);
+  B.armL = new THREE.Group(); B.armR = new THREE.Group(); B.armL.position.set(-.36, .7, 0); B.armR.position.set(.36, .7, 0); B.torso.add(B.armL, B.armR);
+  box(.16, .68, .18, shirt, 0, -.32, 0, B.armL); box(.16, .68, .18, shirt, 0, -.32, 0, B.armR); box(.13, .13, .13, '#E2B48A', 0, -.7, 0, B.armL); box(.13, .13, .13, '#E2B48A', 0, -.7, 0, B.armR);
+  B.head = new THREE.Group(); B.head.position.y = .9; B.torso.add(B.head);
+  const hd = new THREE.Mesh(new THREE.IcosahedronGeometry(.2, 2), mat('#E2B48A', { emissive: '#6A4430', emissiveIntensity: .45, flatShading: false })); hd.position.y = .14; hd.castShadow = true; B.head.add(hd);
+  box(.05, .05, .02, '#1A1A1A', -.07, .16, .19, B.head); box(.05, .05, .02, '#1A1A1A', .07, .16, .19, B.head); box(.3, .05, .2, '#20202A', 0, .3, .02, B.head);
+  if (hat) { box(.44, .04, .46, hat, 0, .32, .04, B.head); box(.3, .14, .3, hat, 0, .4, 0, B.head); }
+  B.band = new THREE.Group(); B.band.visible = false; B.head.add(B.band); box(.44, .1, .44, '#FFFFFF', 0, .2, 0, B.band); box(.2, .5, .22, '#FFFFFF', 0, -.25, 0, B.armL).visible = false;
+  B.armBand = B.armL.children[B.armL.children.length - 1];
+  P.userData = B; SC.add(P); return P;
+}
+function pose(P, walk, ph, fall = 0, sit = 0) { const B = P.userData, s = Math.sin(ph) * .6 * walk; B.legL.rotation.x = s; B.legR.rotation.x = -s; B.armL.rotation.x = -s * .8; B.armR.rotation.x = s * .8; B.torso.rotation.x = 0; P.rotation.x = -fall * 1.45; P.position.y = fall * .25; }
+function tree(x, z, s) { const G = new THREE.Group(); G.position.set(x, 0, z); SC.add(G); box(.2 * s, 1 * s, .2 * s, '#6B4A2E', 0, .5 * s, 0, G); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.8 * s, 0), mat('#4E7A3A')); c.position.y = 1.4 * s; c.castShadow = true; G.add(c); return G; }
+function hermite(K, t, idx) { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const k0 = K[Math.max(0, i - 1)], k1 = K[i], k2 = K[i + 1], k3 = K[Math.min(K.length - 1, i + 2)]; const u = Math.max(0, Math.min(1, (t - k1[0]) / (k2[0] - k1[0]))), dt = k2[0] - k1[0];
+  const out = []; for (let c = 0; c < 3; c++) { const p1 = k1[idx][c], p2 = k2[idx][c]; const m1 = i === 0 ? 0 : (p2 - k0[idx][c]) / (k2[0] - k0[0]) * dt * .8; const m2 = i + 2 >= K.length ? 0 : (k3[idx][c] - p1) / (k3[0] - k1[0]) * dt * .8; const u2 = u * u, u3 = u2 * u; out.push((2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2); } return out; }
+const PX0 = -60, PV = 14, PY = 120;
+const planeX = t => PX0 + PV * t;
+let LAND;
+function seatRow() { const G = new THREE.Group(); SC.add(G); const blue = mat('#3C5A8C'); for (let i = -1; i <= 1; i++) { box(.62, .14, .6, blue, i * .66, .45, 0, G); box(.62, .8, .14, blue, i * .66, .9, -.28, G); box(.08, .45, .6, '#555', i * .66 - .33, .22, 0, G); } box(.08, .45, .6, '#555', 1.32, .22, 0, G); return G; }
+function inst(geo, m, n, fill) { const I = new THREE.InstancedMesh(geo, m, n); const o = new THREE.Object3D(); let c = 0; for (let i = 0; i < n; i++) { if (!fill(o, i)) continue; o.updateMatrix(); I.setMatrixAt(c++, o.matrix); } I.count = c; I.castShadow = true; I.receiveShadow = true; SC.add(I); return I; }
+function build3D() {
+  const cv = document.getElementById('c');
+  R3 = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R3.setPixelRatio(1); R3.setSize(1080, 1920, false);
+  R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap; R3.toneMapping = THREE.ACESFilmicToneMapping; R3.outputColorSpace = THREE.SRGBColorSpace;
+  SC = new THREE.Scene(); SC.background = new THREE.Color('#3B4252'); SC.fog = new THREE.Fog('#4A5161', 20, 160);
+  CAM3 = new THREE.PerspectiveCamera(42, 1080 / 1920, .1, 800);
+  W3.hemi = new THREE.HemisphereLight('#DDE6F0', '#2E3A26', 1.1); SC.add(W3.hemi);
+  const sun = new THREE.DirectionalLight('#FFF0D8', 2.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -30; sc.right = 30; sc.top = 30; sc.bottom = -30; sc.far = 220; SC.add(sun, sun.target); W3.sun = sun;
+  W3.bolt = new THREE.PointLight('#DDE6FF', 0, 300, 1); SC.add(W3.bolt);
+  const S = TL.st, L = S[1].a + 3.1; W3.L = L; const xb = planeX(L + .4); W3.xb = xb; LAND = [xb + 7, 0, 0]; W3.fallA = L + .45; W3.fallB = S[2].a + 1.1;
+  // plane (turboprop), split into front and rear
+  const silver = mat('#C9CED6', { roughness: .5, metalness: .3 }), stripe = mat('#2B4A8A');
+  W3.pf = new THREE.Group(); W3.pr = new THREE.Group(); W3.wing = new THREE.Group(); SC.add(W3.pf, W3.pr, W3.wing);
+  const cyl = (r, l, m, par, x) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 12), m); c.rotation.z = Math.PI / 2; c.position.x = x; c.castShadow = true; par.add(c); return c; };
+  cyl(1.3, 9, silver, W3.pf, 4.5); const nose = new THREE.Mesh(new THREE.SphereGeometry(1.3, 12, 8, 0, 6.3, 0, 1.6), silver); nose.rotation.z = -Math.PI / 2; nose.position.x = 9; W3.pf.add(nose);
+  cyl(1.3, 8, silver, W3.pr, -4); const tail = new THREE.Mesh(new THREE.ConeGeometry(1.3, 5, 12), silver); tail.rotation.z = Math.PI / 2; tail.position.x = -10.5; W3.pr.add(tail); box(2.6, 3, .2, silver, -11.5, 2, 0, W3.pr); box(2.4, .2, 7, silver, -11.5, .4, 0, W3.pr);
+  for (const [G, x0, x1] of [[W3.pf, .3, 8.5], [W3.pr, -8, -.3]]) { box(x1 - x0, .35, .05, stripe, (x0 + x1) / 2, .3, 1.31, G); for (let x = x0 + .6; x < x1 - .3; x += 1.1) box(.5, .45, .05, '#F2E8C8', x, .75, 1.3, G); }
+  box(4, .3, 30, silver, 0, -.4, 0, W3.wing); for (const z of [-9, -4.5, 4.5, 9]) { cyl(.55, 3, silver, W3.wing, 1.6); W3.wing.children[W3.wing.children.length - 1].position.z = z; box(.1, 3, .25, '#333', 3.2, -.4, z, W3.wing); }
+  // storm clouds
+  const cm = mat('#59606E', { roughness: 1 }), R = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(); W3.R = R;
+  inst(new THREE.IcosahedronGeometry(1, 1), cm, 420, (o, i) => { const x = planeX(0) - 40 + R() * 180, y = 70 + R() * 75, z = -50 + R() * 80; const dx = x - (xb + 3.5), dz = z; if (Math.hypot(dx, dz) < 9 && y < 117) return false; if (z > -14 && y > PY - 18) return false; o.position.set(x, y, z); o.scale.setScalar(4 + R() * 7); return true; });
+  // jungle ground, stream, trees
+  const gnd = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat('#35502A')); gnd.rotation.x = -Math.PI / 2; gnd.receiveShadow = true; SC.add(gnd);
+  const pts = [[2, 3], [8, -14], [0, -34], [12, -54], [5, -78], [20, -102], [13, -126], [27, -148]].map(([x, z]) => new THREE.Vector3(LAND[0] + x, .06, LAND[2] + z));
+  W3.curve = new THREE.CatmullRomCurve3(pts); const N = 240, pos = [], mud = [], idx = [];
+  const P = []; for (let i = 0; i <= N; i++) { const u = i / N, p = W3.curve.getPoint(u), tg = W3.curve.getTangent(u), nx = -tg.z, nz = tg.x, w = 1 + 8 * Math.pow(u, 1.6), wm = w + 1.6; P.push(p); pos.push(p.x + nx * w, .07, p.z + nz * w, p.x - nx * w, .07, p.z - nz * w); mud.push(p.x + nx * wm, .04, p.z + nz * wm, p.x - nx * wm, .04, p.z - nz * wm); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+  const rib = (arr, c, o) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial(Object.assign({ color: c, side: THREE.DoubleSide, roughness: .35 }, o))); m.receiveShadow = true; SC.add(m); return m; };
+  rib(mud, '#6B5638', { roughness: 1 }); W3.water = rib(pos, '#4F8EA3', { emissive: '#1E4E60', emissiveIntensity: .4, metalness: .1 });
+  { const e0 = W3.curve.getPoint(1); W3.hutZone = [e0.x, e0.z]; }
+  const near = (x, z, m) => { for (let i = 0; i < P.length; i += 3) { const u = i / N, w = 1 + 8 * Math.pow(u, 1.6); if (Math.hypot(x - P[i].x, z - P[i].z) < w + m) return true; } return false; };
+  const TP = []; for (let i = 0; i < 1500 && TP.length < 900; i++) { const x = LAND[0] - 50 + R() * 110, z = LAND[2] + 25 - R() * 200; if (near(x, z, 4.5)) continue; if (Math.hypot(x - LAND[0], z - LAND[2]) < 7.5) continue; if (W3.hutZone && Math.hypot(x - W3.hutZone[0], z - W3.hutZone[1]) < 20) continue; TP.push([x, z, .8 + R() * .7]); }
+  inst(new THREE.CylinderGeometry(.18, .26, 1, 5), mat('#5A4030'), TP.length, (o, i) => { const [x, z, s] = TP[i]; o.position.set(x, 2.2 * s, z); o.scale.set(s, 4.4 * s, s); o.rotation.set(0, 0, 0); return true; });
+  inst(new THREE.IcosahedronGeometry(1, 0), mat('#2F6B35'), TP.length, (o, i) => { const [x, z, s] = TP[i]; o.position.set(x, 4.8 * s, z); o.scale.set(2.2 * s, 1.6 * s, 2.2 * s); o.rotation.set(R(), R(), 0); return true; });
+  inst(new THREE.IcosahedronGeometry(1, 0), mat('#3F8540'), TP.length, (o, i) => { const [x, z, s] = TP[i]; o.position.set(x + .8, 4.1 * s, z + .5); o.scale.set(1.5 * s, 1.2 * s, 1.5 * s); return true; });
+  inst(new THREE.ConeGeometry(.5, 1.2, 5), mat('#4E8F3E'), 500, (o, i) => { const x = LAND[0] - 30 + R() * 70, z = LAND[2] + 10 - R() * 170; if (near(x, z, .6)) return false; o.position.set(x, .5, z); o.scale.setScalar(.8 + R()); return true; });
+  // hut, boat, loggers at the river end
+  const e = W3.curve.getPoint(1), tg = W3.curve.getTangent(1); W3.hut = [e.x - tg.z * 14 + tg.x * 4, 0, e.z + tg.x * 14 + tg.z * 4]; const H = new THREE.Group(); H.position.set(...W3.hut); SC.add(H);
+  for (const [x, z] of [[-2, -1.6], [2, -1.6], [-2, 1.6], [2, 1.6]]) box(.2, 1.2, .2, '#5A4030', x, .6, z, H); box(4.4, .15, 3.6, '#7A5C3A', 0, 1.25, 0, H); box(4.2, 1.6, 3.4, '#8A6A44', 0, 2.1, -.05, H).material.opacity = 1;
+  const rf = new THREE.Mesh(new THREE.ConeGeometry(3.6, 2.2, 4), mat('#B59A5A')); rf.rotation.y = Math.PI / 4; rf.scale.set(1.2, 1, 1); rf.position.y = 4; rf.castShadow = true; H.add(rf);
+  const boat = new THREE.Group(); boat.position.set(e.x - tg.z * 7, .12, e.z + tg.x * 7); boat.rotation.y = Math.atan2(tg.x, tg.z); SC.add(boat); box(.9, .35, 4.5, '#6B4A2E', 0, 0, 0, boat);
+  W3.log = [0, 1, 2].map(i => { const p = person(['#6B7A4A', '#8A5A3A', '#4A5A6A'][i], '#3A3A30', '#8A7A50'); p.position.set(W3.hut[0] + (i - 1) * 1.3, 0, W3.hut[2] + 3); p.rotation.y = Math.atan2(-tg.z, -tg.x) + Math.PI; return p; });
+  // girl + seat
+  W3.seat = seatRow(); W3.girl = person('#EEE8F2', '#E2B48A', null); const B = W3.girl.userData; box(.34, .36, .12, '#3A2A1E', 0, .17, -.15, B.head); box(.38, .1, .38, '#3A2A1E', 0, .3, -.02, B.head); box(.07, .42, .3, '#3A2A1E', -.2, .05, -.04, B.head); box(.07, .42, .3, '#3A2A1E', .2, .05, -.04, B.head); box(.38, .6, .08, '#3A2A1E', 0, -.02, -.2, B.head); box(.58, .32, .32, '#EEE8F2', 0, .02, 0, B.torso);
+  W3.KEYS = camKeys();
+}
+function seatAt(t) { const u = seg(t, W3.fallA, W3.fallB); const y = PY - 1 - (PY - 1) * (.25 * u * u + .75 * u); return [lerp(W3.xb + 3.5, LAND[0], eo(u)), Math.max(0, y), lerp(.8, LAND[2], u)]; }
+function girlPos(u) { const c = W3.curve.getPoint(Math.min(.995, u)), tg = W3.curve.getTangent(Math.min(.995, u)), w = 1 + 8 * Math.pow(u, 1.6), sm = (e0, e1, x) => { const k = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); }, wa = sm(.3, .4, u) * (1 - sm(.7, .8, u)), side = (w + .6) * (1 - wa) + w * .5 * wa; return [c.x - tg.z * side, -.35 * wa, c.z + tg.x * side]; }
+function girlU(t) { const S = TL.st; return eio(seg(t, S[3].a + 1.2, S[5].a + 1.6)); }
+function camKeys() { const S = TL.st, L = W3.L, K = [];
+  const pl = t => [planeX(t), PY, 0];
+  K.push([0, [pl(0)[0] - 16, PY + 4, 20], [pl(0)[0] + 2, PY, 0]]);
+  K.push([S[1].a, [pl(S[1].a)[0] - 6, PY + 2.5, 14], [pl(S[1].a)[0] + 1, PY, 0]]);
+  K.push([L, [pl(L)[0] - 1, PY + 1.5, 11], [pl(L)[0] + 1, PY - .5, 0]]);
+  for (let f = 0; f <= 1.0001; f += .125) { const t = lerp(W3.fallA + .2, W3.fallB - .15, f), s = seatAt(t); K.push([t, [s[0] + 3 + 2 * f, s[1] + 2.5 + f * 1.5, s[2] + 7], [s[0], s[1] + .5, s[2]]]); }
+  K.push([S[2].a + 3.5, [LAND[0] + 3, 2.6, LAND[2] + 6], [LAND[0], .6, LAND[2]]]);
+  K.push([S[3].a + .6, [LAND[0] + 1.5, 4, LAND[2] + 8], [LAND[0] + 1, 1, LAND[2] + 1]]);
+  for (let t = S[3].a + 1.6; t < S[5].a + 1.7; t += .9) { const u = Math.min(.995, girlU(t)), g = girlPos(u), tg = W3.curve.getTangent(u); const b = u >= .04 ? girlPos(u - .04) : [g[0] - tg.x * 6, 0, g[2] - tg.z * 6]; K.push([t, [b[0], 3.8 + u * 2, b[2]], [g[0] + tg.x * 3, .9, g[2] + tg.z * 3]]); }
+  const h = W3.hut, e = W3.curve.getPoint(1), te = W3.curve.getTangent(1), ge = girlPos(.995), g2 = girlPos(.955); const mx = (h[0] + ge[0]) / 2, mz = (h[2] + ge[2]) / 2; K.push([S[5].a + 3, [g2[0], 5, g2[2]], [mx, 1.5, mz]]); K.push([S[6].a + .4, [e.x - te.x * 14, 12, e.z - te.z * 14], [mx, 1, mz]]); K.push([S[6].a + 3.5, [e.x - te.x * 26, 28, e.z - te.z * 26], [mx, 0, mz]]);
+  return K; }
+function render3D(t) { const S = TL.st, L = W3.L;
+  const p = hermite(W3.KEYS, t, 1), q = hermite(W3.KEYS, t, 2); CAM3.position.set(...p); CAM3.lookAt(...q); W3.sun.position.set(p[0] + 25, p[1] + 50, p[2] + 25); W3.sun.target.position.set(q[0], q[1], q[2]);
+  // storm -> jungle atmosphere
+  const low = seg(t, W3.fallA + 2, W3.fallB); const day = new THREE.Color('#A9C9CC'), storm = new THREE.Color('#3B4252'), night = new THREE.Color('#121A30');
+  let sky = storm.clone().lerp(day, low), hemiI = lerp(1.1, 1.5, low), sunI = lerp(.4, 2.2, low);
+  const d0 = S[3].a + .6, d1 = S[5].a + .8; if (t > d0 && t < d1) { const ph = (t - d0) / (d1 - d0) * 11, n = .5 - .5 * Math.cos(ph * 6.2832); sky = day.clone().lerp(night, n * .6); hemiI = lerp(1.5, .6, n); sunI = lerp(2.2, .3, n); }
+  SC.background.copy(sky); SC.fog.color.copy(sky).lerp(new THREE.Color('#888'), .1); SC.fog.near = lerp(20, 40, low); SC.fog.far = lerp(160, 260, low); W3.hemi.intensity = hemiI; W3.sun.intensity = sunI;
+  // lightning
+  const fl = (t0) => { const k = t - t0; return k < 0 ? 0 : Math.max(0, 1 - k / .5); }; W3.bolt.intensity = 3000 * (fl(L) + .3 * fl(.9) + .4 * fl(3.4) + .3 * fl(S[1].a + .8)); W3.bolt.position.set(planeX(Math.min(t, L)) + 6, PY + 14, 6);
+  // plane + breakup
+  const bk = t - (L + .25), px = planeX(Math.min(t, L + .25)) + (t > L + .25 ? PV * (t - L - .25) : 0), bob = Math.sin(t * 2.3) * .4;
+  W3.pf.position.set(px, PY + bob, 0); W3.pr.position.set(px, PY + bob, 0); W3.wing.position.set(px, PY + bob, 0); for (const G of [W3.pf, W3.pr, W3.wing]) G.rotation.set(Math.sin(t * 1.7) * .05, 0, Math.sin(t * 1.3) * .03);
+  if (bk > 0) { W3.pf.position.x += bk * 6; W3.pf.position.y -= bk * bk * 4; W3.pf.rotation.z = -bk * .5; W3.pr.position.x -= bk * 5; W3.pr.position.y -= bk * bk * 5; W3.pr.rotation.z = bk * .7; W3.pr.rotation.x = bk * .4; W3.wing.position.y -= bk * bk * 3; W3.wing.rotation.x = bk * .9; W3.wing.position.z -= bk * 3; }
+  const vis = t < W3.fallA + 4; W3.pf.visible = W3.pr.visible = W3.wing.visible = vis;
+  // seat + girl
+  const Sd = W3.seat, G = W3.girl, Bd = G.userData; const s = t < W3.fallA ? [px + 3.5, PY - 1 + bob, .8] : seatAt(t);
+  const fu = seg(t, W3.fallA, W3.fallB); Sd.position.set(...s); Sd.rotation.set(fu > 0 && fu < 1 ? Math.sin(t * 3) * .9 : (fu >= 1 ? -.35 : 0), fu > 0 && fu < 1 ? t * 2.2 : (fu >= 1 ? .6 : 0), fu > 0 && fu < 1 ? Math.cos(t * 2.4) * .6 : (fu >= 1 ? .15 : 0));
+  Sd.visible = t > L - .2 || true;
+  const stand = S[2].a + 5.2, u = girlU(t);
+  if (t < stand) { pose(G, 0, 0); Sd.updateMatrixWorld(true); G.position.copy(Sd.localToWorld(new THREE.Vector3(0, .5, .05))); G.rotation.copy(Sd.rotation); Bd.legL.rotation.x = Bd.legR.rotation.x = -1.45; Bd.armL.rotation.x = Bd.armR.rotation.x = fu > 0 && fu < 1 ? -2.2 + Math.sin(t * 9) * .4 : -.4; if (t > S[2].a && t < stand) { Bd.head.rotation.y = Math.sin(t * 2) * .4 * seg(t, S[2].a + 2, stand); } }
+  else if (u <= 0) { const k = seg(t, stand, stand + 1); G.position.set(LAND[0] + .6, 0, LAND[2] + 1); G.rotation.set(0, 0, 0); G.rotation.y = .4; pose(G, 0, 0, (1 - k) * .5); Bd.armL.rotation.x = -.5; Bd.armL.rotation.z = .3; }
+  else { const tg = W3.curve.getTangent(Math.min(.995, u)); G.position.set(...girlPos(u)); G.rotation.set(0, Math.atan2(tg.x, tg.z), 0); pose(G, 1, t * 6); Bd.armL.rotation.x = -.5; Bd.armL.rotation.z = .3; if (u >= .999) { pose(G, 0, 0); Bd.armR.rotation.x = -2.4 + Math.sin(t * 6) * .3; } }
+  // loggers wave/approach
+  const lk = seg(t, S[5].a + 1.4, S[5].a + 3.2); W3.log.forEach((P, i) => { pose(P, lk > 0 && lk < 1 ? 1 : 0, t * 6 + i); if (lk >= 1) P.userData.armR.rotation.x = -2 + Math.sin(t * 5 + i) * .3; });
+  W3.water.material.emissiveIntensity = .35 + .1 * Math.sin(t * 3);
+  R3.render(SC, CAM3);
+}
+startStops();
+window.render = t => { const tt = Math.min(t, TL.DUR - 1e-6); if (R3) render3D(tt); drawStops(tt); };
+</script></body></html>
